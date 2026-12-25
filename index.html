@@ -1,0 +1,4048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="description" content="FFX — All your joint investments in one place." />
+  <title>FFX — All your joint investments in one place</title>
+  <link rel="icon" type="image/png" href="logo/favicon.png" />
+  <link rel="apple-touch-icon" href="logo/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (browser build — no build step needed for GitHub Pages) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'sans-serif'] },
+          colors: {
+            ink: '#09090b',
+            paper: '#f6f6f6',
+            mute: '#8e8e93',
+          },
+          borderRadius: { '4xl': '2rem', '5xl': '2.5rem' },
+        },
+      },
+    };
+  </script>
+
+  <!-- Icons + charts -->
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <style>
+/* FFX — custom layers on top of Tailwind: glass, slide-to-confirm, motion, charts. */
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ---------- glass surfaces ---------- */
+.glass-dark {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.glass-dock {
+  background: rgba(14, 14, 16, 0.92);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.glass-light {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(9, 9, 11, 0.06);
+}
+.ios-shadow { box-shadow: 0 8px 30px rgba(0, 0, 0, 0.045); }
+
+/* ---------- screens & motion ---------- */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes softPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes splashOut {
+  to { opacity: 0; visibility: hidden; }
+}
+.anim-fade-up { animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-fade-in { animation: fadeIn 0.25s ease both; }
+.anim-pop { animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-sheet { animation: sheetUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-soft-pulse { animation: softPulse 2.2s infinite ease-in-out; }
+.splash-hide { animation: splashOut 0.4s ease forwards; pointer-events: none; }
+
+/* splash: logo eases in, subline follows a beat later */
+@keyframes splashLogo {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes splashSub {
+  from { opacity: 0; transform: translateY(8px); letter-spacing: 0.4em; }
+  to { opacity: 1; transform: translateY(0); }
+}
+.splash-logo { animation: splashLogo 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.splash-sub { animation: splashSub 1s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both; }
+
+/* wordmark images used in black headers / sidebar / dashboard hero (white glyphs, transparent bg) */
+.ffx-logo { display: block; height: auto; width: auto; max-width: 100%; flex-shrink: 0; user-select: none; -webkit-user-drag: none; }
+
+/* ---------- inputs ---------- */
+.ffx-input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-radius: 1rem;
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  font-size: 0.9rem;
+  color: #09090b;
+  outline: none;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.ffx-input::placeholder { color: #a1a1aa; }
+.ffx-input:focus { border-color: #09090b; box-shadow: 0 0 0 3px rgba(9, 9, 11, 0.08); }
+.ffx-input-dark {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.9rem;
+  color: #fff;
+  outline: none;
+}
+.ffx-input-dark::placeholder { color: #71717a; }
+.ffx-input-dark:focus { border-color: rgba(255, 255, 255, 0.5); }
+.ffx-label { display: block; font-size: 0.7rem; font-weight: 600; color: #3f3f46; margin: 0 0 0.4rem 0.25rem; letter-spacing: 0.01em; }
+
+/* ---------- slide to confirm ---------- */
+.slide-track {
+  position: relative;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+  height: 60px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.slide-track.is-disabled { opacity: 0.4; }
+.slide-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 0;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+.slide-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 2.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.72);
+  pointer-events: none;
+}
+.slide-thumb {
+  position: absolute;
+  left: 4px; top: 4px;
+  width: 50px; height: 50px;
+  border-radius: 9999px;
+  background: #e8e8e6;
+  color: #09090b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  z-index: 10;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  touch-action: none;
+}
+.slide-thumb:active { cursor: grabbing; }
+.slide-track.is-done .slide-thumb { background: #fff; }
+
+/* ---------- keypad ---------- */
+.key-btn {
+  height: 58px;
+  border-radius: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+  transition: background 0.12s ease, transform 0.08s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.key-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.key-btn:active { background: rgba(255, 255, 255, 0.18); transform: scale(0.96); }
+.key-btn.key-muted { background: transparent; color: #a1a1aa; font-size: 1rem; }
+
+/* ---------- misc ---------- */
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+.tabular { font-variant-numeric: tabular-nums; }
+.divider-label { display: flex; align-items: center; gap: 0.75rem; color: #a1a1aa; font-size: 0.7rem; }
+.divider-label::before, .divider-label::after { content: ''; flex: 1; height: 1px; background: #e4e4e7; }
+
+/* charts */
+.chart-box { position: relative; height: 260px; width: 100%; }
+.chart-box-doughnut { position: relative; height: 210px; width: 100%; }
+
+/* toast */
+.toast {
+  pointer-events: auto;
+  background: #18181b;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 0.7rem 1rem;
+  border-radius: 9999px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  animation: fadeUp 0.25s ease both;
+  max-width: 100%;
+  text-align: center;
+}
+.toast.toast-error { background: #9f1239; }
+.toast.toast-ok { background: #065f46; }
+
+/* modal backdrop */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(9, 9, 11, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.2s ease both;
+}
+@media (min-width: 768px) {
+  .modal-backdrop { align-items: center; padding: 1.5rem; }
+}
+.modal-card {
+  width: 100%;
+  max-width: 28rem;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 2rem;
+  background: #fff;
+  animation: sheetUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.modal-card-dark {
+  background: #0c0c0e;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+@media (min-width: 768px) {
+  .modal-card { animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+
+/* sticky safe areas for the mobile dock */
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0); }
+
+/* hide number input spinners */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type='number'] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="font-sans antialiased text-zinc-900 bg-[#f6f6f6] min-h-screen">
+  <div id="app">
+    <!-- Splash (kept on screen for at least 3.5 seconds — see SPLASH_MIN_MS in the inline script below) -->
+    <section id="screen-splash" class="fixed inset-0 z-[90] bg-black text-white flex flex-col items-center justify-center px-6">
+      <div class="splash-in flex flex-col items-center text-center select-none w-full">
+        <img src="logo/logo-white.png" alt="FFX" class="splash-logo w-[78vw] max-w-[420px] h-auto" draggable="false" />
+        <p class="splash-sub text-zinc-400 text-[11px] sm:text-[13px] font-light uppercase tracking-[0.22em] mt-7">All your joint investments in one place</p>
+      </div>
+    </section>
+
+    <!-- Auth (login / sign up) -->
+    <section id="screen-auth" class="hidden min-h-screen"></section>
+
+    <!-- Claim a partner slot (after a Reset, or when not yet linked) -->
+    <section id="screen-claim" class="hidden min-h-screen"></section>
+
+    <!-- Admin setup (pool unlocked) / member waiting room -->
+    <section id="screen-setup" class="hidden min-h-screen"></section>
+
+    <!-- Main app shell (sidebar + view + dock) -->
+    <section id="screen-main" class="hidden min-h-screen"></section>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="fixed top-5 left-1/2 -translate-x-1/2 z-[130] flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-sm"></div>
+
+  <noscript>
+    <div class="fixed inset-0 z-[200] bg-black text-white flex items-center justify-center p-8 text-center text-sm">
+      FFX needs JavaScript enabled in your browser.
+    </div>
+  </noscript>
+
+  <script type="module">
+/* FFX frontend — single-file build: config, units, fmt, api, templates, modals, app.
+   Everything shares one module scope; boot() at the bottom starts the app. */
+
+/* ============================== config.js ============================== */
+/**
+ * FFX frontend configuration.
+ *
+ * API_BASE = the address of the FFX Cloudflare Worker (Worker name `ffx`).
+ * Live backend: https://ffx.mahin-aistudio.workers.dev
+ *
+ * (Advanced: a page can set `window.FFX_API_BASE` before the inline module runs to
+ * point at a different server, e.g. a local `wrangler dev`. Not needed normally.)
+ */
+const OVERRIDE = (typeof window !== 'undefined' && typeof window.FFX_API_BASE === 'string' && window.FFX_API_BASE.trim())
+  ? window.FFX_API_BASE.trim().replace(/\/+$/, '')
+  : null;
+
+const API_BASE = OVERRIDE || 'https://ffx.mahin-aistudio.workers.dev';
+
+/* ============================== units.js ============================== */
+/**
+ * FFX frontend — exact number parsing (mirror of Backend/src/engine.js).
+ * The browser only turns typed text into the integers the API expects and
+ * formats the integers the API returns; all money math happens on the server.
+ *
+ *   taka / paisa:  1 ৳ = 100 paisa        -> amountPaisa
+ *   US dollars:    1 $ = 100 cents        -> usdCents
+ *   exchange rate: rate × 1,000,000       -> rateMicros
+ *   percentages:   percent × 1,000,000    -> percentMicros
+ */
+
+function expandExponential(s) {
+  if (!/e/i.test(s)) return s;
+  const m = /^(-?)(\d+)(?:\.(\d+))?e([+-]?\d+)$/i.exec(s);
+  if (!m) return s;
+  const sign = m[1];
+  const intPart = m[2];
+  const frac = m[3] ?? '';
+  const exp = parseInt(m[4], 10);
+  const digits = intPart + frac;
+  const point = intPart.length + exp;
+  if (point <= 0) return sign + '0.' + '0'.repeat(-point) + digits;
+  if (point >= digits.length) return sign + digits + '0'.repeat(point - digits.length);
+  return sign + digits.slice(0, point) + '.' + digits.slice(point);
+}
+
+/** Parse a decimal (string/number) into an integer scaled by 10^decimals. Throws Error with a friendly message. */
+function parseFixed(value, decimals, { allowNegative = false } = {}) {
+  if (value === null || value === undefined) throw new Error('Enter a number');
+  let s = typeof value === 'number' ? expandExponential(String(value)) : String(value).trim();
+  s = s.replace(/,/g, '');
+  if (s === '') throw new Error('Enter a number');
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(s);
+  if (!m) throw new Error('Enter a valid number');
+  const neg = m[1] === '-';
+  if (neg && !allowNegative) throw new Error('The number cannot be negative');
+  const frac = m[3] ?? '';
+  if (frac.length > decimals) {
+    const extra = frac.slice(decimals);
+    if (/[1-9]/.test(extra)) {
+      throw new Error(decimals === 2 ? 'Use at most 2 decimal places' : `Use at most ${decimals} decimal places`);
+    }
+  }
+  const digits = (m[2] + frac.padEnd(decimals, '0').slice(0, decimals)).replace(/^0+(?=\d)/, '');
+  const n = Number(digits || '0');
+  if (!Number.isSafeInteger(n)) throw new Error('That number is too large');
+  return neg ? -n : n;
+}
+
+function formatFixed(scaled, decimals) {
+  const neg = scaled < 0;
+  const abs = String(Math.abs(Math.trunc(scaled))).padStart(decimals + 1, '0');
+  const whole = abs.slice(0, abs.length - decimals);
+  const frac = abs.slice(abs.length - decimals);
+  return (neg ? '-' : '') + whole + (decimals > 0 ? '.' + frac : '');
+}
+
+const takaToPaisa = (v) => parseFixed(v, 2);
+const usdToCents = (v) => parseFixed(v, 2);
+const rateToMicros = (v) => parseFixed(v, 6);
+const percentToMicros = (v) => parseFixed(v, 6);
+
+/** Plain decimal text for an input field (no thousands separators). */
+const plainTaka = (paisa) => formatFixed(paisa, 2);
+const plainUsd = (cents) => formatFixed(cents, 2);
+const plainRate = (micros) => trimZeros(formatFixed(micros, 6));
+const plainPct = (micros) => formatFixed(micros, 2);
+
+function trimZeros(s) {
+  if (!s.includes('.')) return s;
+  return s.replace(/0+$/, '').replace(/\.$/, '');
+}
+
+/* ============================== fmt.js ============================== */
+/** FFX frontend — display formatting helpers. All inputs are the API's integers. */
+
+function groupDigits(intStr) {
+  return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/** Format a scaled integer with a symbol, e.g. money('৳', 123450) -> '৳1,234.50'. */
+function money(sym, scaled, { plus = false } = {}) {
+  const n = Number(scaled) || 0;
+  const neg = n < 0;
+  const abs = Math.abs(n);
+  const whole = Math.floor(abs / 100);
+  const frac = String(abs % 100).padStart(2, '0');
+  const body = sym + groupDigits(String(whole)) + '.' + frac;
+  if (neg) return '-' + body;
+  return plus ? '+' + body : body;
+}
+
+const usd = (cents, opts) => money('$', cents, opts);
+const bdt = (paisa, opts) => money('৳', paisa, opts);
+
+/** Compact money without decimals (for chart ticks): ৳78,300 */
+function moneyShort(sym, scaled) {
+  const n = Math.round((Number(scaled) || 0) / 100);
+  const neg = n < 0;
+  return (neg ? '-' : '') + sym + groupDigits(String(Math.abs(n)));
+}
+
+/** Format percentMicros as '38.95%'. */
+function pct(micros, { plus = false } = {}) {
+  const n = Number(micros) || 0;
+  const neg = n < 0;
+  const abs = Math.abs(n) / 1e6;
+  const body = abs.toFixed(2) + '%';
+  if (neg) return '-' + body;
+  return plus ? '+' + body : body;
+}
+
+/**
+ * Goal progress: the API's goalProgressMicros is a fraction × 1,000,000
+ * (1,000,000 = 100%), unlike share pcts which are percent × 1,000,000.
+ * Convert to percent micros before formatting.
+ */
+function goalPct(goalProgressMicros) {
+  return pct((Number(goalProgressMicros) || 0) * 100);
+}
+
+/** Signed percent for P/L: +12.34% / -5.00% (null -> '—'). */
+function pnlPct(micros) {
+  if (micros === null || micros === undefined) return '—';
+  return (Number(micros) >= 0 ? '+' : '') + pct(micros);
+}
+
+function pnlTone(paisa) {
+  const n = Number(paisa) || 0;
+  if (n > 0) return 'text-emerald-600';
+  if (n < 0) return 'text-rose-600';
+  return 'text-zinc-500';
+}
+
+function pnlToneDark(paisa) {
+  const n = Number(paisa) || 0;
+  if (n > 0) return 'text-emerald-300';
+  if (n < 0) return 'text-rose-300';
+  return 'text-zinc-400';
+}
+
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function firstName(name) {
+  const s = String(name ?? '').trim();
+  return s.split(/\s+/)[0] || 'Friend';
+}
+
+function initials(name) {
+  const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+const AVATAR_COLORS = ['#18181b', '#0f766e', '#7c3aed', '#b45309', '#be123c', '#1d4ed8', '#4d7c0f', '#9333ea'];
+function avatarColor(name) {
+  const s = String(name ?? '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function fmtDateTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  let h = d.getHours();
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · ${h}:${min} ${ampm}`;
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function fmtShortDate(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+function fmtRelative(iso) {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return '';
+  const diff = Date.now() - t;
+  if (diff < 60_000) return 'just now';
+  if (diff < 3_600_000) return Math.floor(diff / 60_000) + 'm ago';
+  if (diff < 86_400_000) return Math.floor(diff / 3_600_000) + 'h ago';
+  if (diff < 7 * 86_400_000) return Math.floor(diff / 86_400_000) + 'd ago';
+  return fmtShortDate(iso);
+}
+
+/** Name lookup from the partners array. */
+function nameOf(partners, id) {
+  const p = (partners ?? []).find((x) => x.id === id);
+  return p ? p.name : 'Unknown';
+}
+
+/* ============================== api.js ============================== */
+/** FFX frontend — API client. Holds the session token and turns failures into ApiError. */
+
+
+const TOKEN_KEY = 'ffx.token';
+
+class ApiError extends Error {
+  constructor(status, code, message, details = null) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+    this.network = status === 0;
+  }
+}
+
+function getToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch { /* private mode: session lives in memory only */ }
+}
+
+let memoryToken = null;
+function currentToken() {
+  return getToken() ?? memoryToken;
+}
+function rememberToken(token) {
+  memoryToken = token || null;
+  if (token) setToken(token);
+  else setToken(null);
+}
+
+function buildUrl(path, query) {
+  let url = API_BASE.replace(/\/+$/, '') + path;
+  if (query) {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    }
+    const s = qs.toString();
+    if (s) url += '?' + s;
+  }
+  return url;
+}
+
+/**
+ * Call the Worker API. Resolves with parsed JSON (or the raw Response when
+ * `raw: true`). Rejects with ApiError; network failures have status 0 / code NETWORK.
+ */
+async function api(method, path, { body, query, raw = false } = {}) {
+  const token = currentToken();
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+  let res;
+  try {
+    res = await fetch(buildUrl(path, query), {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK', "Can't reach the server", null);
+  }
+
+  if (raw) {
+    if (!res.ok) {
+      let data = null;
+      try { data = await res.json(); } catch { /* not json */ }
+      throw new ApiError(res.status, data?.error?.code || 'ERROR', data?.error?.message || `Request failed (${res.status})`, data?.error?.details ?? null);
+    }
+    return res;
+  }
+
+  let data = null;
+  try { data = await res.json(); } catch { /* empty / non-json */ }
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      data?.error?.code || 'ERROR',
+      data?.error?.message || `Something went wrong (${res.status})`,
+      data?.error?.details ?? null,
+    );
+  }
+  return data;
+}
+
+/** Trigger a browser download from a Blob. */
+function downloadBlob(filename, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* ============================== templates.js ============================== */
+/** FFX frontend — HTML templates (pure functions of state; no event handlers attached here). */
+
+
+const icon = (name, cls = 'w-4 h-4') => `<i data-lucide="${name}" class="${cls}"></i>`;
+
+const CURRENCY_LABEL = { both: 'USD + ৳', usd: 'USD only', bdt: 'BDT only' };
+
+const STATUS = {
+  setup: { label: 'Setup', pill: 'bg-white/10 text-zinc-200', dot: 'bg-zinc-400' },
+  active: { label: 'Active', pill: 'bg-emerald-500/15 text-emerald-300', dot: 'bg-emerald-400' },
+  ended: { label: 'Ended', pill: 'bg-amber-500/15 text-amber-300', dot: 'bg-amber-400' },
+};
+
+const ROLE_LABEL = { admin: 'Admin', investor: 'Investor', observer: 'Observer' };
+const ROLE_PILL = {
+  admin: 'bg-zinc-900 text-white',
+  investor: 'bg-emerald-100 text-emerald-800',
+  observer: 'bg-zinc-200 text-zinc-700',
+};
+
+function avatarHtml(partner, avatars, size = 'w-10 h-10', text = 'text-xs') {
+  const photo = partner && avatars ? avatars[partner.id] : null;
+  if (photo) {
+    return `<img src="${esc(photo)}" alt="" class="${size} rounded-full object-cover shrink-0 bg-zinc-200" />`;
+  }
+  const name = partner?.name ?? '?';
+  return `<span class="${size} rounded-full flex items-center justify-center text-white font-semibold ${text} shrink-0 select-none" style="background:${avatarColor(name)}">${esc(initials(name))}</span>`;
+}
+
+function roleBadge(role) {
+  return `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${ROLE_PILL[role] ?? ROLE_PILL.observer}">${ROLE_LABEL[role] ?? role}</span>`;
+}
+
+function statusPill(status) {
+  const st = STATUS[status] ?? STATUS.setup;
+  return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold ${st.pill}"><span class="w-1.5 h-1.5 rounded-full ${st.dot} ${status === 'active' ? 'animate-soft-pulse' : ''}"></span>${st.label}</span>`;
+}
+
+/* ----------------------------- auth / claim / setup ----------------------------- */
+
+function authScreen({ mode, options, error, busy, offline, notice }) {
+  const partners = options?.partners ?? [];
+  const loginTab = mode !== 'signup';
+  const signupForm = partners.length === 0
+    ? `<div class="rounded-2xl bg-white border border-zinc-200/80 p-5 text-center">
+         <p class="text-sm font-semibold text-zinc-900">No open slots yet</p>
+         <p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">The admin hasn't added your name to the pool yet. Ask the admin to add you as an investor (or as an observer), then come back here.</p>
+         <button type="button" data-action="auth-refresh" class="mt-4 px-4 py-2 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-800 hover:bg-zinc-200">Refresh</button>
+       </div>`
+    : `<form data-form="signup" class="space-y-4" autocomplete="off">
+         <div>
+           <label class="ffx-label" for="su-who">Who are you?</label>
+           <select id="su-who" name="partnerId" class="ffx-input" required>
+             <option value="" disabled selected>Choose your name…</option>
+             ${partners.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}
+           </select>
+         </div>
+         <div>
+           <label class="ffx-label" for="su-user">Choose an ID</label>
+           <input id="su-user" name="username" class="ffx-input" type="text" inputmode="latin" autocapitalize="none" autocomplete="username" placeholder="e.g. safwan" minlength="2" maxlength="24" required />
+           <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">2–24 characters: letters, numbers, dot, dash, underscore. You'll log in with this.</p>
+         </div>
+         <div>
+           <label class="ffx-label" for="su-pass">Password</label>
+           <div class="relative">
+             <input id="su-pass" name="password" class="ffx-input pr-12" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" maxlength="128" required />
+             <button type="button" data-action="toggle-password" data-target="su-pass" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700" aria-label="Show password">${icon('eye', 'w-4 h-4')}</button>
+           </div>
+         </div>
+         <div>
+           <label class="ffx-label" for="su-sotp">Invite code (SOTP)</label>
+           <input id="su-sotp" name="sotp" class="ffx-input" type="password" autocomplete="off" placeholder="The secret code from the admin" required />
+           <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">Only the admin knows this code — ask them personally.</p>
+         </div>
+         ${error ? `<p class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3.5 py-2.5" role="alert">${esc(error)}</p>` : ''}
+         <button type="submit" ${busy ? 'disabled' : ''} class="w-full py-4 rounded-full bg-black text-white font-semibold text-sm hover:bg-zinc-800 active:scale-[0.98] transition shadow-lg shadow-black/15 disabled:opacity-60">${busy ? 'Creating your account…' : 'Create my account'}</button>
+       </form>`;
+
+  const loginForm = `<form data-form="login" class="space-y-4" autocomplete="off">
+      <div>
+        <label class="ffx-label" for="li-user">Your ID</label>
+        <input id="li-user" name="username" class="ffx-input" type="text" inputmode="latin" autocapitalize="none" autocomplete="username" placeholder="Your ID (admin: admin)" required />
+      </div>
+      <div>
+        <label class="ffx-label" for="li-pass">Password</label>
+        <div class="relative">
+          <input id="li-pass" name="password" class="ffx-input pr-12" type="password" autocomplete="current-password" placeholder="Your password" required />
+          <button type="button" data-action="toggle-password" data-target="li-pass" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700" aria-label="Show password">${icon('eye', 'w-4 h-4')}</button>
+        </div>
+        <div class="flex justify-end mt-2 px-1">
+          <button type="button" data-action="forgot" class="text-xs font-medium text-zinc-600 hover:underline">Forgot password?</button>
+        </div>
+      </div>
+      ${error ? `<p class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3.5 py-2.5" role="alert">${esc(error)}</p>` : ''}
+      <button type="submit" ${busy ? 'disabled' : ''} class="w-full mt-2 py-4 rounded-full bg-black text-white font-semibold text-sm hover:bg-zinc-800 active:scale-[0.98] transition shadow-lg shadow-black/15 disabled:opacity-60">${busy ? 'Logging in…' : 'Log in'}</button>
+    </form>`;
+
+  const body = offline
+    ? `<div class="rounded-3xl bg-white ios-shadow p-6 text-center">
+         <div class="w-12 h-12 rounded-full bg-zinc-100 flex items-center justify-center mx-auto mb-3 text-zinc-700">${icon('wifi-off', 'w-5 h-5')}</div>
+         <p class="text-sm font-semibold">Can't reach the server</p>
+         <p class="text-xs text-zinc-500 mt-1.5">Check your internet connection and try again.</p>
+         <button type="button" data-action="boot-retry" class="mt-4 px-5 py-2.5 rounded-full bg-black text-white text-xs font-semibold">Try again</button>
+       </div>`
+    : `${(options && options.adminReady === false) ? `<div class="mb-4 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">The server isn't fully set up yet. Ask the admin to finish the server secrets.</div>` : ''}
+       ${notice ? `<div class="mb-4 text-xs text-zinc-700 bg-white border border-zinc-200 rounded-2xl px-4 py-3">${esc(notice)}</div>` : ''}
+       <div class="bg-zinc-200/70 p-1 rounded-full flex mb-6">
+         <button type="button" data-action="auth-mode" data-mode="login" class="flex-1 py-2.5 text-xs font-semibold rounded-full transition ${loginTab ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Log in</button>
+         <button type="button" data-action="auth-mode" data-mode="signup" class="flex-1 py-2.5 text-xs font-semibold rounded-full transition ${!loginTab ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Sign up</button>
+       </div>
+       ${loginTab ? loginForm : signupForm}`;
+
+  return `<div class="min-h-screen flex flex-col bg-[#f6f6f6]">
+    <div class="relative bg-black text-white pt-14 pb-20 px-8 shrink-0" style="border-bottom-left-radius: 65% 95px; border-bottom-right-radius: 100% 130px;">
+      <img src="logo/logo-white.png" alt="FFX" class="ffx-logo h-10" draggable="false" />
+      <p class="text-zinc-400 text-sm font-light mt-2 max-w-xs">All your joint investments in one place.</p>
+    </div>
+    <div class="flex-1 w-full max-w-md mx-auto px-6 pt-7 pb-10 flex flex-col">
+      <h2 class="text-[26px] font-semibold text-zinc-900 tracking-tight mb-5">${loginTab ? 'Welcome back' : 'Create your account'}</h2>
+      ${body}
+      <div class="flex-1"></div>
+      <p class="text-center text-[11px] text-zinc-400 mt-8 leading-relaxed">Private pool · Friends only<br>Your password is never stored in this page.</p>
+    </div>
+  </div>`;
+}
+
+function claimScreen({ user, options, error, busy, offline }) {
+  const partners = options?.partners ?? [];
+  const form = partners.length === 0
+    ? `<div class="rounded-2xl bg-zinc-50 border border-zinc-200 p-5 text-center">
+         <p class="text-sm font-semibold">No open slot for you yet</p>
+         <p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">The admin hasn't added your name to this pool chapter yet. Ask the admin to add you, then refresh this page.</p>
+         <button type="button" data-action="claim-refresh" class="mt-4 px-4 py-2 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-800 hover:bg-zinc-200">Refresh</button>
+       </div>`
+    : `<form data-form="claim" class="space-y-4" autocomplete="off">
+         <div>
+           <label class="ffx-label" for="cl-who">Who are you in this pool?</label>
+           <select id="cl-who" name="partnerId" class="ffx-input" required>
+             <option value="" disabled selected>Choose your name…</option>
+             ${partners.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}
+           </select>
+         </div>
+         <div>
+           <label class="ffx-label" for="cl-sotp">Invite code (SOTP)</label>
+           <input id="cl-sotp" name="sotp" class="ffx-input" type="password" autocomplete="off" placeholder="The secret code from the admin" required />
+         </div>
+         <button type="submit" ${busy ? 'disabled' : ''} class="w-full py-4 rounded-full bg-black text-white font-semibold text-sm hover:bg-zinc-800 transition disabled:opacity-60">${busy ? 'Linking…' : 'Link my account'}</button>
+       </form>`;
+
+  return `<div class="min-h-screen flex flex-col bg-[#f6f6f6]">
+    <div class="relative bg-black text-white pt-12 pb-16 px-8 shrink-0" style="border-bottom-left-radius: 65% 95px; border-bottom-right-radius: 100% 130px;">
+      <div class="flex items-center justify-between">
+        <img src="logo/logo-white.png" alt="FFX" class="ffx-logo h-8" draggable="false" />
+        <div class="flex items-center gap-2">
+          <button type="button" data-action="change-password" class="w-8 h-8 rounded-full glass-dark text-zinc-200 flex items-center justify-center hover:bg-white/15 transition" title="Change password" aria-label="Change password">${icon('key-round', 'w-3.5 h-3.5')}</button>
+          <button type="button" data-action="logout" class="chip-btn glass-dark text-zinc-200">${icon('lock', 'w-3 h-3')} Lock &amp; Exit</button>
+        </div>
+      </div>
+      <p class="text-zinc-400 text-sm font-light mt-3 max-w-xs">Hi ${esc(user.name)} — one quick step to join this pool.</p>
+    </div>
+    <div class="flex-1 w-full max-w-md mx-auto px-6 pt-7 pb-10">
+      <div class="bg-white rounded-3xl ios-shadow p-5 sm:p-6">
+        <h2 class="text-lg font-semibold tracking-tight">Link your account to your slot</h2>
+        <p class="text-xs text-zinc-500 mt-1.5 mb-5 leading-relaxed">Your login (${esc(user.username)}) stays the same. Pick the name the admin added for you and type the invite code to continue. Your badge (Investor / Observer) is set by the share you hold — not by signing up.</p>
+        ${offline ? `<p class="text-xs text-rose-600">Can't reach the server — try again.</p>` : form}
+        ${error ? `<p class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3.5 py-2.5 mt-4" role="alert">${esc(error)}</p>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function waitingScreen({ view }) {
+  const u = view.user;
+  return `<div class="min-h-screen flex flex-col bg-[#f6f6f6]">
+    <div class="relative bg-black text-white pt-12 pb-20 px-8 shrink-0" style="border-bottom-left-radius: 65% 95px; border-bottom-right-radius: 100% 130px;">
+      <div class="flex items-center justify-between">
+        <img src="logo/logo-white.png" alt="FFX" class="ffx-logo h-8" draggable="false" />
+        <div class="flex items-center gap-2">
+          <button type="button" data-action="change-password" class="w-8 h-8 rounded-full glass-dark text-zinc-200 flex items-center justify-center hover:bg-white/15 transition" title="Change password" aria-label="Change password">${icon('key-round', 'w-3.5 h-3.5')}</button>
+          <button type="button" data-action="logout" class="chip-btn glass-dark text-zinc-200">${icon('lock', 'w-3 h-3')} Lock &amp; Exit</button>
+        </div>
+      </div>
+      <p class="text-zinc-400 text-sm font-light mt-3">All your joint investments in one place.</p>
+    </div>
+    <div class="flex-1 w-full max-w-md mx-auto px-6 pt-7 pb-10">
+      <div class="bg-white rounded-3xl ios-shadow p-6 text-center">
+        ${avatarHtml({ id: u.partnerId, name: u.name }, view.avatars, 'w-16 h-16', 'text-lg mx-auto')}
+        <h2 class="text-lg font-semibold mt-4">You're signed up, ${esc(u.name)}</h2>
+        <p class="text-xs text-zinc-500 mt-2 leading-relaxed">The pool is still being set up. The admin hasn't locked it yet — once they press <b>Lock</b>, the dashboard will appear here.</p>
+        <div class="mt-4 inline-flex items-center gap-2 text-[11px] text-zinc-500 bg-zinc-50 border border-zinc-200 rounded-full px-3 py-1.5">
+          ${icon('user', 'w-3 h-3')} ${esc(u.username)} · ${ROLE_LABEL[u.role] ?? u.role}
+        </div>
+        <p class="text-[11px] text-zinc-400 mt-4">Pull to refresh or come back later.</p>
+        <button type="button" data-action="refresh" class="mt-4 w-full py-3.5 rounded-full bg-black text-white text-sm font-semibold hover:bg-zinc-800 transition">Refresh</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function setupInvestorRow(p, avatars, isLast) {
+  return `<div class="flex items-center gap-3 px-1 py-3 ${isLast ? '' : 'border-b border-zinc-100'}">
+    ${avatarHtml(p, avatars, 'w-9 h-9', 'text-[11px]')}
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-semibold truncate">${esc(p.name)}</p>
+      <p class="text-[11px] text-zinc-500">Invested</p>
+    </div>
+    <p class="text-sm font-semibold tabular shrink-0">${bdt(p.draftedInvestedPaisa ?? 0)}</p>
+    <button type="button" data-action="investor-edit" data-id="${esc(p.id)}" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-700 shrink-0" title="Edit">${icon('pencil', 'w-3.5 h-3.5')}</button>
+    <button type="button" data-action="investor-remove" data-id="${esc(p.id)}" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-rose-100 hover:text-rose-700 flex items-center justify-center text-zinc-700 shrink-0" title="Remove">${icon('trash-2', 'w-3.5 h-3.5')}</button>
+  </div>`;
+}
+
+function setupScreen({ view, draft, error, busy, offline, archiveCount = 0 }) {
+  const p = view.pool;
+  const partners = view.partners;
+  const total = partners.reduce((a, x) => a + (x.draftedInvestedPaisa ?? 0), 0);
+
+  let rateMicros = 0;
+  let startCents = 0;
+  try { rateMicros = Math.round(parseFloat(draft.rateText) * 1e6) || 0; } catch { /* ignore */ }
+  try { startCents = Math.round(parseFloat(draft.startText) * 100) || 0; } catch { /* ignore */ }
+  const startBdt = rateMicros > 0 && startCents > 0 ? Math.round((startCents * rateMicros) / 1e6) : 0;
+  const ready = partners.length > 0 && total > 0 && rateMicros > 0 && startCents > 0 && (parseInt(draft.goalText, 10) || 0) > 0;
+
+  return `<div class="min-h-screen bg-[#f6f6f6]">
+    <div class="bg-black text-white px-5 md:px-8 pt-7 pb-9 rounded-b-[2rem]">
+      <div class="max-w-3xl mx-auto">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <img src="logo/logo-white.png" alt="FFX" class="ffx-logo h-8" draggable="false" />
+            ${statusPill('setup')}
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${archiveCount > 0 ? `<button type="button" data-action="open-archive" class="chip-btn glass-dark text-zinc-200">${icon('archive', 'w-3 h-3')} Archive (${archiveCount})</button>` : ''}
+            <button type="button" data-action="change-password" class="w-8 h-8 rounded-full glass-dark text-zinc-200 flex items-center justify-center hover:bg-white/15 transition" title="Change password" aria-label="Change password">${icon('key-round', 'w-3.5 h-3.5')}</button>
+            <button type="button" data-action="logout" class="chip-btn glass-dark text-zinc-200">${icon('lock', 'w-3 h-3')} Lock &amp; Exit</button>
+          </div>
+        </div>
+        <h2 class="text-3xl font-semibold tracking-tight mt-6">Pool setup</h2>
+        <p class="text-sm text-zinc-400 mt-1.5 max-w-lg">Enter the real numbers, add each friend and what they put in, then <b class="text-zinc-200">Lock</b> the pool. Nothing is pre-filled — everything here comes from you.</p>
+      </div>
+    </div>
+
+    <div class="max-w-3xl mx-auto px-5 md:px-8 -mt-4 pb-16 space-y-5">
+      ${offline ? `<div class="rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs px-4 py-3 flex items-center justify-between gap-3"><span>Saving is blocked — can't reach the server.</span><button type="button" data-action="refresh" class="font-semibold underline shrink-0">Try again</button></div>` : ''}
+      ${error ? `<p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-2xl px-4 py-3" role="alert">${esc(error)}</p>` : ''}
+
+      <div class="bg-white rounded-3xl ios-shadow p-5 sm:p-6">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="w-7 h-7 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-700">${icon('settings-2', 'w-3.5 h-3.5')}</span>
+          <h3 class="text-[17px] font-semibold">Pool details</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="ffx-label" for="set-name">Pool name</label>
+            <input id="set-name" data-setup-field="name" class="ffx-input" type="text" maxlength="80" value="${esc(draft.nameText)}" placeholder="FFX Pool" />
+          </div>
+          <div>
+            <label class="ffx-label" for="set-rate">USD → BDT rate (৳ per $1)</label>
+            <input id="set-rate" data-setup-field="rate" class="ffx-input tabular" type="text" inputmode="decimal" value="${esc(draft.rateText)}" placeholder="e.g. 133.15" />
+          </div>
+          <div>
+            <label class="ffx-label" for="set-start">Starting pool value ($)</label>
+            <input id="set-start" data-setup-field="start" class="ffx-input tabular" type="text" inputmode="decimal" value="${esc(draft.startText)}" placeholder="e.g. 56.90" />
+          </div>
+          <div>
+            <label class="ffx-label" for="set-goal">Goal (৳ total value)</label>
+            <input id="set-goal" data-setup-field="goal" class="ffx-input tabular" type="text" inputmode="decimal" value="${esc(draft.goalText)}" placeholder="e.g. 78300" />
+          </div>
+          <div class="flex items-end">
+            <div class="w-full rounded-2xl bg-zinc-50 border border-zinc-200 px-4 py-3">
+              <p class="text-[10px] font-semibold text-zinc-500">Starting value in ৳</p>
+              <p class="text-sm font-semibold tabular mt-0.5">${startBdt > 0 ? bdt(startBdt) : '—'}</p>
+            </div>
+          </div>
+        </div>
+        <p class="text-[11px] text-zinc-400 mt-3">Changes save by themselves when you leave a field. The rate is used to convert the pool's USD value into ৳; you can change it later too.</p>
+      </div>
+
+      <div class="bg-white rounded-3xl ios-shadow p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-3 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-700">${icon('users', 'w-3.5 h-3.5')}</span>
+            <h3 class="text-[17px] font-semibold">Investors <span class="text-zinc-400 font-medium">(${partners.length})</span></h3>
+          </div>
+          <button type="button" data-action="investor-add" class="chip-btn bg-black text-white hover:bg-zinc-800">${icon('plus', 'w-3.5 h-3.5')} Add investor</button>
+        </div>
+        ${partners.length === 0
+    ? `<div class="text-center py-8 px-4">
+               <div class="w-12 h-12 rounded-full bg-zinc-100 flex items-center justify-center mx-auto mb-3 text-zinc-500">${icon('user-plus', 'w-5 h-5')}</div>
+               <p class="text-sm font-semibold">No investors yet</p>
+               <p class="text-xs text-zinc-500 mt-1">Add each friend and the amount they put in (in ৳).</p>
+             </div>`
+    : `<div class="mt-1">${partners.map((x, i) => setupInvestorRow(x, view.avatars, i === partners.length - 1)).join('')}</div>
+             <div class="flex items-center justify-between mt-2 pt-3 border-t border-zinc-100">
+               <span class="text-xs font-semibold text-zinc-500">Total invested</span>
+               <span class="text-base font-semibold tabular">${bdt(total)}</span>
+             </div>`}
+        <p class="text-[11px] text-zinc-400 mt-3">Share % is set by how much each friend invested: ${partners.length > 0 ? `e.g. ${esc(firstName(partners[0].name))}'s share = their ৳ ÷ total ৳.` : 'their ৳ ÷ total ৳.'}</p>
+      </div>
+
+      <div class="bg-black text-white rounded-3xl p-5 sm:p-6 shadow-xl shadow-black/10">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-zinc-200">${icon('clipboard-check', 'w-3.5 h-3.5')}</span>
+          <h3 class="text-[17px] font-semibold">Ready to lock?</h3>
+        </div>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <div><dt class="text-[11px] text-zinc-400">Investors</dt><dd class="font-semibold mt-0.5">${partners.length}</dd></div>
+          <div><dt class="text-[11px] text-zinc-400">Total invested</dt><dd class="font-semibold mt-0.5 tabular">${bdt(total)}</dd></div>
+          <div><dt class="text-[11px] text-zinc-400">Starting pool value</dt><dd class="font-semibold mt-0.5 tabular">${startCents > 0 ? usd(startCents) : '—'}${startBdt > 0 ? ` <span class="text-zinc-400 font-normal">≈ ${bdt(startBdt)}</span>` : ''}</dd></div>
+          <div><dt class="text-[11px] text-zinc-400">Goal</dt><dd class="font-semibold mt-0.5 tabular">${draft.goalText ? bdt(Math.round((parseFloat(draft.goalText) || 0) * 100)) : '—'}</dd></div>
+        </dl>
+        <div class="mt-5 rounded-2xl glass-dark p-3.5 text-[11px] text-zinc-300 leading-relaxed flex gap-2.5">
+          ${icon('info', 'w-4 h-4 shrink-0 mt-0.5 text-zinc-400')}
+          <span><b class="text-white">Locking is one-way.</b> After Lock, investors and invested amounts become read-only. Nobody can add money or join as an investor — a share can only move between friends by a transfer.</span>
+        </div>
+        <button type="button" data-action="open-modal" data-modal="lock" ${(!ready || busy) ? 'disabled' : ''} class="mt-5 w-full py-4 rounded-full bg-white text-black font-semibold text-sm hover:bg-zinc-200 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed">${icon('lock', 'w-4 h-4 inline mr-1.5 -mt-0.5')} Lock the pool…</button>
+        ${!ready ? `<p class="text-[11px] text-zinc-500 text-center mt-2.5">Fill in the rate, starting value, goal and at least one investor first.</p>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ----------------------------- shell ----------------------------- */
+
+function offlineBanner(offline) {
+  if (!offline) return '';
+  return `<div class="sticky top-0 z-30 bg-rose-600 text-white text-xs font-medium px-4 py-2.5 flex items-center justify-center gap-3 shadow-md">
+    <span>Can't reach the server — showing the last numbers. Saving is blocked.</span>
+    <button type="button" data-action="refresh" class="px-3 py-1 rounded-full bg-white text-rose-700 font-semibold shrink-0">Try again</button>
+  </div>`;
+}
+
+function sidebar({ view, tabs, tab }) {
+  const u = view.user;
+  const me = { id: u.partnerId ?? 'me', name: u.name };
+  const nav = tabs.map((t) => `<button type="button" data-action="tab" data-tab="${t.id}" class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition ${tab === t.id ? 'bg-white text-black' : 'text-zinc-400 hover:text-white hover:bg-white/5'}">${icon(t.icon, 'w-4 h-4')} ${t.label}</button>`).join('');
+  return `<aside class="hidden md:flex md:flex-col w-64 shrink-0 bg-black text-white p-6 sticky top-0 h-screen rounded-r-[2rem]">
+    <div class="mb-8">
+      <img src="logo/logo-white.png" alt="FFX" class="ffx-logo h-8" draggable="false" />
+      <p class="text-[11px] text-zinc-500 mt-1.5 leading-snug">All your joint investments in one place</p>
+    </div>
+    <nav class="space-y-1.5">${nav}</nav>
+    <div class="mt-auto pt-6">
+      ${u.role !== 'admin' ? `<button type="button" data-action="change-photo" class="w-full flex items-center gap-3 p-2 rounded-2xl hover:bg-white/5 text-left" title="Change your photo">
+        ${avatarHtml(me, view.avatars, 'w-10 h-10', 'text-xs')}
+        <span class="min-w-0">
+          <span class="block text-sm font-semibold truncate">${esc(u.name)}</span>
+          <span class="block text-[11px] text-zinc-500">@${esc(u.username)} · ${ROLE_LABEL[u.role] ?? u.role}</span>
+        </span>
+      </button>` : `<div class="flex items-center gap-3 p-2">
+        <span class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center">${icon('shield-check', 'w-5 h-5')}</span>
+        <span><span class="block text-sm font-semibold">Admin</span><span class="block text-[11px] text-zinc-500">@${esc(u.username)} · full access</span></span>
+      </div>`}
+      <button type="button" data-action="change-password" class="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition">${icon('key-round', 'w-3.5 h-3.5')} Change password</button>
+      <button type="button" data-action="logout" class="mt-1 w-full flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-white/10 hover:bg-white/15 text-xs font-semibold transition">${icon('lock', 'w-3.5 h-3.5')} Lock &amp; Exit</button>
+      <p class="text-[10px] text-zinc-600 text-center mt-3">Chapter ${esc(view.pool.id ?? '—')} · synced with the server</p>
+    </div>
+  </aside>`;
+}
+
+function dock({ tabs, tab }) {
+  const items = tabs.map((t) => `<button type="button" data-action="tab" data-tab="${t.id}" class="min-w-[62px] h-12 px-3 rounded-full flex flex-col items-center justify-center gap-0.5 transition ${tab === t.id ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}" aria-label="${t.label}">
+      ${icon(t.icon, 'w-4 h-4')}
+      <span class="text-[9px] font-semibold tracking-wide">${t.short}</span>
+    </button>`).join('');
+  return `<nav class="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 glass-dock rounded-full px-1.5 py-1.5 flex items-center gap-0.5 max-w-[96vw]">${items}</nav>`;
+}
+
+/* ----------------------------- event descriptions ----------------------------- */
+
+const EVENT_ICON = {
+  lock: { icon: 'lock', cls: 'bg-zinc-900 text-white' },
+  initial: { icon: 'piggy-bank', cls: 'bg-emerald-100 text-emerald-700' },
+  valuation: { icon: 'trending-up', cls: 'bg-sky-100 text-sky-700' },
+  rate: { icon: 'refresh-cw', cls: 'bg-amber-100 text-amber-700' },
+  goal: { icon: 'target', cls: 'bg-violet-100 text-violet-700' },
+  partner: { icon: 'user-plus', cls: 'bg-zinc-100 text-zinc-700' },
+  transfer: { icon: 'arrow-left-right', cls: 'bg-zinc-900 text-white' },
+  end: { icon: 'flag', cls: 'bg-rose-100 text-rose-700' },
+};
+
+function describeEvent(ev, partners) {
+  const nm = (id) => nameOf(partners, id);
+  switch (ev.type) {
+    case 'lock':
+      return { title: 'Pool locked', sub: ev.note ? `Note: ${ev.note}` : 'Setup frozen — the pool became active', right: '', rightTone: '' };
+    case 'initial':
+      return { title: `${nm(ev.partnerId)} invested`, sub: 'Opening share at Lock', right: bdt(ev.amountPaisa, { plus: true }), rightTone: 'text-emerald-600' };
+    case 'valuation':
+      return {
+        title: ev.opening ? 'Opening pool value' : 'Pool value updated',
+        sub: `${usd(ev.usdCents)} · ৳${(ev.rateMicros / 1e6)} per $1${ev.note ? ` · ${ev.note}` : ''}`,
+        right: usd(ev.usdCents),
+        rightTone: 'text-zinc-900',
+      };
+    case 'rate':
+      return { title: 'USD → BDT rate changed', sub: `New rate ৳${plainRate(ev.rateMicros)} per $1${ev.note ? ` · ${ev.note}` : ''}`, right: `৳${plainRate(ev.rateMicros)}`, rightTone: 'text-zinc-900' };
+    case 'goal':
+      return { title: 'Goal changed', sub: `New target for the pool's ৳ value${ev.note ? ` · ${ev.note}` : ''}`, right: bdt(ev.goalBdtPaisa), rightTone: 'text-zinc-900' };
+    case 'partner':
+      return { title: `${ev.name} added as a partner`, sub: 'Observer slot — no share yet; they can buy in later', right: '0%', rightTone: 'text-zinc-500' };
+    case 'transfer':
+      return {
+        title: `${nm(ev.sellerId)} → ${nm(ev.buyerId)}`,
+        sub: `${nm(ev.sellerId)} sold ${pct(ev.percentMicros)} of the pool · paid ${bdt(ev.pricePaidPaisa)} · realized ${bdt(ev.realizedPaisa, { plus: true })}${ev.note ? ` · ${ev.note}` : ''}`,
+        right: pct(ev.percentMicros),
+        rightTone: 'text-zinc-900',
+      };
+    case 'end':
+      return { title: 'Pool ended', sub: ev.note ? `Note: ${ev.note}` : 'Final value frozen — the pool is read-only', right: '', rightTone: '' };
+    default:
+      return { title: ev.type, sub: '', right: '', rightTone: '' };
+  }
+}
+
+function eventRow(ev, partners) {
+  const d = describeEvent(ev, partners);
+  const ic = EVENT_ICON[ev.type] ?? EVENT_ICON.lock;
+  return `<div class="flex items-start gap-3 px-4 sm:px-5 py-3.5">
+    <div class="w-9 h-9 rounded-full ${ic.cls} flex items-center justify-center shrink-0">${icon(ic.icon, 'w-4 h-4')}</div>
+    <div class="min-w-0 flex-1">
+      <div class="flex items-start justify-between gap-3">
+        <p class="text-sm font-semibold text-zinc-900 leading-snug">${esc(d.title)}</p>
+        ${d.right ? `<p class="text-sm font-semibold tabular shrink-0 ${d.rightTone}">${esc(d.right)}</p>` : ''}
+      </div>
+      ${d.sub ? `<p class="text-[11px] text-zinc-500 leading-snug mt-0.5 break-words">${esc(d.sub)}</p>` : ''}
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[10px] text-zinc-400">
+        <span class="tabular">${fmtDateTime(ev.at)}</span><span>·</span><span class="font-semibold tracking-wide">${esc(ev.ref ?? '')}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ----------------------------- dashboard ----------------------------- */
+
+function heroValue(pool, currency) {
+  const bigCls = 'text-[42px] md:text-5xl font-semibold tracking-tight leading-none tabular';
+  if (currency === 'usd') {
+    return { big: `<p class="${bigCls}">${usd(pool.usdCents)}</p>`, sub: `<p class="text-[11px] text-zinc-500 mt-2">US dollars · BDT hidden by your display setting</p>` };
+  }
+  if (currency === 'bdt') {
+    return { big: `<p class="${bigCls}">${bdt(pool.bdtPaisa)}</p>`, sub: `<p class="text-base text-zinc-300 mt-1.5 tabular">≈ ${usd(pool.usdCents)}</p>` };
+  }
+  return { big: `<p class="${bigCls}">${usd(pool.usdCents)}</p>`, sub: `<p class="text-base text-zinc-300 mt-1.5 tabular">≈ ${bdt(pool.bdtPaisa)}</p>` };
+}
+
+function holderCard(p, v) {
+  const isMe = p.id === v.user.partnerId;
+  return `<div class="bg-white rounded-3xl ios-shadow p-4 flex items-center gap-3.5">
+    ${avatarHtml(p, v.avatars, 'w-12 h-12', 'text-sm')}
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2">
+        <p class="font-semibold text-sm truncate">${esc(p.name)}</p>
+        ${isMe ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-zinc-100 text-zinc-500 font-semibold shrink-0">You</span>' : ''}
+      </div>
+      <p class="text-[11px] text-zinc-500 mt-0.5">Cost ${bdt(p.costBasisPaisa)} <span class="text-zinc-300">·</span> <span class="${pnlTone(p.pnlBdtPaisa)} font-medium">${bdt(p.pnlBdtPaisa, { plus: true })} (${pnlPct(p.pnlPercentMicros)})</span></p>
+    </div>
+    <div class="text-right shrink-0">
+      <p class="text-sm font-semibold tabular">${bdt(p.valueBdtPaisa)}</p>
+      <p class="text-[11px] text-zinc-500 tabular">${usd(p.valueUsdCents)} · <b class="text-zinc-800">${pct(p.pctMicros)}</b></p>
+    </div>
+  </div>`;
+}
+
+function dashboardTab(v, o) {
+  const p = v.pool;
+  const { currency } = o;
+  const isAdmin = v.isAdmin;
+  const st = STATUS[p.status] ?? STATUS.setup;
+  const hv = heroValue(p, currency);
+  const me = { id: v.user.partnerId ?? 'me', name: v.user.name };
+  const pl = p.bdtPaisa - p.totalWeightPaisa;
+  let plPctMicros = null;
+  if (p.totalWeightPaisa > 0) plPctMicros = Number((BigInt(pl) * 100000000n) / BigInt(p.totalWeightPaisa));
+  // goalProgressMicros is a fraction × 1e6 (1,000,000 = 100%), so the bar
+  // width in % is micros / 10,000, capped at 100%.
+  const goalBarPct = Math.max(0, Math.min(p.goalProgressMicros / 10_000, 100));
+  const remaining = Math.max(p.goalBdtPaisa - p.bdtPaisa, 0);
+  const lastVal = p.lastValuation;
+
+  const endedBanner = p.status === 'ended'
+    ? `<div class="rounded-3xl bg-amber-50 border border-amber-200 p-4 sm:p-5">
+         <div class="flex items-start gap-3">
+           <span class="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">${icon('flag', 'w-4 h-4')}</span>
+           <div class="min-w-0 flex-1">
+             <p class="text-sm font-semibold text-amber-950">This chapter has ended</p>
+             <p class="text-xs text-amber-900/80 mt-1 leading-relaxed">Every number here is final and read-only. ${isAdmin ? 'Reset in Pool admin to start a new chapter — this one is kept in the Archive.' : 'The admin can start a new chapter; this one stays in the Archive.'}</p>
+             ${isAdmin ? `<div class="flex flex-wrap gap-2 mt-3">
+               <button type="button" data-action="open-modal" data-modal="reset" class="chip-btn bg-black text-white hover:bg-zinc-800">${icon('rotate-ccw', 'w-3.5 h-3.5')} Reset &amp; new chapter</button>
+               <button type="button" data-action="tab" data-tab="ledger" data-sub="archive" class="chip-btn bg-white border border-amber-200 text-amber-900">${icon('archive', 'w-3.5 h-3.5')} View archive</button>
+             </div>` : ''}
+           </div>
+         </div>
+       </div>`
+    : '';
+
+  let adminActions = '';
+  if (isAdmin && p.status === 'active') {
+    adminActions = `<div class="grid grid-cols-4 gap-3 text-center">
+      ${[
+    ['open-transfer', 'arrow-left-right', 'Transfer'],
+    ['open-modal', 'trending-up', 'Update value', 'value'],
+    ['open-modal', 'user-plus', 'Add partner', 'partner'],
+    ['tab', 'shield-check', 'Pool admin', null, 'admin'],
+  ].map(([action, ic, label, modal, tab]) => `<button type="button" data-action="${action}" ${modal ? `data-modal="${modal}"` : ''} ${tab ? `data-tab="${tab}"` : ''} class="flex flex-col items-center gap-2 group">
+        <span class="w-12 h-12 rounded-2xl bg-white ios-shadow flex items-center justify-center text-zinc-900 group-hover:bg-black group-hover:text-white transition">${icon(ic, 'w-5 h-5')}</span>
+        <span class="text-[11px] font-medium text-zinc-700">${label}</span>
+      </button>`).join('')}
+    </div>`;
+  }
+
+  const strip = v.partners.length === 0 ? '' : `<div>
+    <p class="text-[11px] font-semibold text-zinc-500 mb-3">Everyone in the pool</p>
+    <div class="flex items-start gap-4 overflow-x-auto no-scrollbar pb-1">
+      ${v.partners.map((x) => `<button type="button" data-action="tab" data-tab="analytics" class="flex flex-col items-center gap-1.5 w-[64px] shrink-0">
+        ${avatarHtml(x, v.avatars, 'w-12 h-12', 'text-sm')}
+        <span class="text-[11px] font-medium text-zinc-800 truncate w-full text-center">${esc(firstName(x.name))}</span>
+        <span class="text-[10px] tabular ${x.status === 'investor' ? 'text-zinc-500' : 'text-zinc-400'}">${x.status === 'investor' ? pct(x.pctMicros) : 'Observer'}</span>
+      </button>`).join('')}
+    </div>
+  </div>`;
+
+  const holdersHtml = v.holders.length === 0
+    ? `<div class="bg-white rounded-3xl ios-shadow p-6 text-center text-sm text-zinc-500">No one holds a share right now.</div>`
+    : `<div class="grid grid-cols-1 lg:grid-cols-2 gap-3">${v.holders.map((x) => holderCard(x, v)).join('')}</div>`;
+
+  const observersHtml = v.observers.length === 0 ? '' : `<div>
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-[17px] font-semibold">Observers</h3>
+      <span class="text-xs text-zinc-400">${v.observers.length} with no share</span>
+    </div>
+    <div class="bg-white rounded-3xl ios-shadow divide-y divide-zinc-100 overflow-hidden">
+      ${v.observers.map((x) => `<div class="flex items-center gap-3 px-4 py-3">
+        ${avatarHtml(x, v.avatars, 'w-9 h-9', 'text-[11px]')}
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold truncate">${esc(x.name)}${x.id === v.user.partnerId ? ' <span class="text-[10px] font-semibold text-zinc-400">(You)</span>' : ''}</p>
+          <p class="text-[11px] text-zinc-500">${x.exit ? `Sold 100% on ${fmtDate(x.exit.at)} · realized <b class="${pnlTone(x.realizedPaisa)}">${bdt(x.realizedPaisa, { plus: true })}</b>` : 'No share — can buy in by a transfer'}</p>
+        </div>
+        <span class="text-[10px] font-semibold px-2 py-1 rounded-full bg-zinc-100 text-zinc-500 shrink-0">Observer</span>
+      </div>`).join('')}
+    </div>
+  </div>`;
+
+  let activityHtml = '';
+  if (v.canSeeLedger) {
+    const recent = (v.ledger ?? []).slice(-5).reverse();
+    activityHtml = `<div>
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-[17px] font-semibold">Recent activity</h3>
+        <button type="button" data-action="tab" data-tab="ledger" class="text-xs font-medium text-zinc-400 hover:text-zinc-900">See all</button>
+      </div>
+      <div class="bg-white rounded-3xl ios-shadow divide-y divide-zinc-100 overflow-hidden">
+        ${recent.length === 0 ? `<p class="text-sm text-zinc-500 text-center py-8">No activity yet.</p>` : recent.map((ev) => eventRow(ev, v.partners)).join('')}
+      </div>
+    </div>`;
+  }
+
+  return `<div class="anim-fade-in">
+    <div class="bg-black text-white px-5 md:px-8 pt-6 pb-7 rounded-b-[2rem] md:rounded-b-[2.2rem]">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <img src="logo/logo-white.png" alt="FFX" class="ffx-logo h-[18px]" draggable="false" />
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold ${st.pill}"><span class="w-1.5 h-1.5 rounded-full ${st.dot} ${p.status === 'active' ? 'animate-soft-pulse' : ''}"></span>${st.label}</span>
+          </div>
+          <p class="text-[11px] text-zinc-400 mt-1 truncate">${esc(p.name)} · Chapter ${esc(p.id ?? '—')}</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" data-action="change-password" class="w-8 h-8 rounded-full glass-dark text-zinc-200 flex items-center justify-center hover:bg-white/15 transition" title="Change password" aria-label="Change password">${icon('key-round', 'w-3.5 h-3.5')}</button>
+          <button type="button" data-action="cycle-currency" class="px-3 py-1.5 rounded-full glass-dark text-[11px] font-semibold tracking-wide hover:bg-white/15 transition" title="Switch ৳ / $ display">${CURRENCY_LABEL[currency] ?? currency}</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 mt-5">
+        <button type="button" data-action="change-photo" class="flex items-center gap-2.5 min-w-0 group text-left" title="${v.user.role === 'admin' ? 'Admin' : 'Tap to change your photo'}">
+          ${v.user.role === 'admin' ? `<span class="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center shrink-0">${icon('shield-check', 'w-4 h-4')}</span>` : avatarHtml(me, v.avatars, 'w-8 h-8', 'text-[10px]')}
+          <span class="min-w-0">
+            <span class="block text-xs font-medium text-zinc-200 truncate">Hi, ${esc(v.user.name)}</span>
+            <span class="block text-[10px] text-zinc-500">${ROLE_LABEL[v.user.role] ?? v.user.role}${v.user.role !== 'admin' ? ' · tap photo to change' : ' · full access'}</span>
+          </span>
+        </button>
+        <button type="button" data-action="logout" class="md:hidden chip-btn glass-dark text-zinc-200 shrink-0">${icon('lock', 'w-3 h-3')} Lock &amp; Exit</button>
+      </div>
+
+      <div class="mt-5">
+        <p class="text-[11px] text-zinc-400 font-medium mb-1">Total pool value</p>
+        ${hv.big}
+        ${hv.sub}
+        <p class="text-[11px] text-zinc-400 mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>Invested <b class="text-zinc-200 tabular">${bdt(p.totalWeightPaisa)}</b></span>
+          <span class="text-zinc-600">·</span>
+          <span>P/L vs invested <b class="${pnlToneDark(pl)} tabular">${bdt(pl, { plus: true })}${plPctMicros !== null ? ` (${pnlPct(plPctMicros)})` : ''}</b></span>
+        </p>
+      </div>
+
+      <div class="glass-dark rounded-2xl p-4 mt-5">
+        <div class="flex items-center justify-between text-xs mb-2">
+          <span class="text-zinc-400 font-medium">Goal progress</span>
+          <span class="font-semibold text-white tabular">${p.goalBdtPaisa > 0 ? (p.goalReached ? 'Goal reached 🎉' : goalPct(p.goalProgressMicros)) : 'No goal'}</span>
+        </div>
+        <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+          <div class="h-full ${p.goalReached ? 'bg-emerald-400' : 'bg-white'} rounded-full transition-all duration-700" style="width: ${p.goalBdtPaisa > 0 ? Math.max(goalBarPct, 1.5) : 0}%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-zinc-400 mt-2 gap-3">
+          <span class="tabular">${p.goalBdtPaisa > 0 ? `<b class="text-zinc-200">${bdt(p.bdtPaisa)}</b> of ${bdt(p.goalBdtPaisa)}` : 'The admin has not set a goal yet'}</span>
+          <span class="tabular shrink-0">${p.goalBdtPaisa > 0 ? (p.goalReached ? '' : `${bdt(remaining)} to go`) : ''}</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mt-4 text-[10px] text-zinc-300">
+        <span class="px-2.5 py-1.5 rounded-full glass-dark">1% of pool = <b class="text-white tabular">${bdt(p.pricePerPercentBdtPaisa)}</b></span>
+        <span class="px-2.5 py-1.5 rounded-full glass-dark">$1 = <b class="text-white tabular">৳${plainRate(p.rateMicros)}</b></span>
+        ${lastVal ? `<span class="px-2.5 py-1.5 rounded-full glass-dark">Value updated <b class="text-white">${fmtRelative(lastVal.at)}</b></span>` : ''}
+      </div>
+    </div>
+
+    <div class="px-5 md:px-8 pt-5 space-y-6 max-w-5xl">
+      ${endedBanner}
+      ${adminActions}
+      ${strip}
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-[17px] font-semibold">Holders</h3>
+          <span class="text-xs text-zinc-400">${v.holders.length} of ${v.partners.length} ${v.partners.length === 1 ? 'partner' : 'partners'}</span>
+        </div>
+        ${holdersHtml}
+      </div>
+      ${observersHtml}
+      ${activityHtml}
+      ${!v.canSeeLedger ? `<p class="text-[11px] text-zinc-400 text-center leading-relaxed px-4">You're an Observer: you can see the pool value, goal, holders and charts. The share ledger and archive are visible to investors and the admin.</p>` : ''}
+    </div>
+  </div>`;
+}
+
+/* ----------------------------- ledger ----------------------------- */
+
+/** Final summary + every event + download button of one archived chapter. */
+function archiveDetails(a) {
+  const d = a.data;
+  const sp = d.summary.pool;
+  return `<div class="space-y-4">
+      <div>
+        <p class="text-[11px] font-semibold text-zinc-500 mb-2">Final summary</p>
+        <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div><p class="text-[10px] text-zinc-500">Final value</p><p class="font-semibold tabular mt-0.5">${bdt(sp.bdtPaisa)}</p><p class="text-[10px] text-zinc-400 tabular">${usd(sp.usdCents)}</p></div>
+          <div><p class="text-[10px] text-zinc-500">Invested</p><p class="font-semibold tabular mt-0.5">${bdt(sp.totalWeightPaisa)}</p></div>
+          <div><p class="text-[10px] text-zinc-500">P/L of holders</p><p class="font-semibold tabular mt-0.5 ${pnlTone(sp.holdersPnlBdtPaisa)}">${bdt(sp.holdersPnlBdtPaisa, { plus: true })}</p></div>
+          <div><p class="text-[10px] text-zinc-500">Goal</p><p class="font-semibold tabular mt-0.5">${sp.goalBdtPaisa > 0 ? bdt(sp.goalBdtPaisa) : '—'}</p></div>
+        </div>
+        <div class="mt-3 space-y-2">
+          ${d.summary.partners.map((x) => `<div class="flex items-center justify-between gap-3 text-xs">
+            <span class="min-w-0 truncate"><b class="font-semibold">${esc(x.name)}</b> <span class="text-zinc-400">${x.status === 'investor' ? pct(x.pctMicros) : 'Observer'}</span></span>
+            <span class="shrink-0 tabular text-right">${x.status === 'investor' ? `${bdt(x.valueBdtPaisa)} <span class="text-zinc-400">· cost ${bdt(x.costBasisPaisa)} · <b class="${pnlTone(x.pnlBdtPaisa)}">${bdt(x.pnlBdtPaisa, { plus: true })}</b></span>` : `realized <b class="${pnlTone(x.realizedPaisa)}">${bdt(x.realizedPaisa, { plus: true })}</b>`}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div>
+        <p class="text-[11px] font-semibold text-zinc-500 mb-2">Events in this chapter</p>
+        <div class="rounded-2xl border border-zinc-100 divide-y divide-zinc-100 overflow-hidden">
+          ${d.events.map((ev) => eventRow(ev, d.partners)).join('')}
+        </div>
+      </div>
+      <button type="button" data-action="download-archive" data-id="${esc(a.id)}" class="chip-btn bg-black text-white hover:bg-zinc-800">${icon('download', 'w-3.5 h-3.5')} Download archive (JSON)</button>
+    </div>`;
+}
+
+function archiveCard(a, openId) {
+  const d = a.data;
+  const open = openId === a.id;
+  const sp = d.summary.pool;
+  return `<div class="bg-white rounded-3xl ios-shadow overflow-hidden">
+    <button type="button" data-action="toggle-archive" data-id="${esc(a.id)}" class="w-full flex items-center gap-3 p-4 sm:p-5 text-left hover:bg-zinc-50 transition">
+      <span class="w-10 h-10 rounded-full bg-zinc-900 text-white flex items-center justify-center shrink-0">${icon('archive', 'w-4 h-4')}</span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-sm font-semibold">Chapter ${esc(String(a.chapter))} · ${esc(a.name)}</span>
+        <span class="block text-[11px] text-zinc-500 mt-0.5">Ended ${fmtDate(d.pool.endedAt ?? d.archivedAt)} · archived ${fmtDate(a.archivedAt)} · ${d.events.length} events</span>
+      </span>
+      <span class="text-right shrink-0">
+        <span class="block text-sm font-semibold tabular">${bdt(sp.bdtPaisa)}</span>
+        <span class="block text-[11px] text-zinc-500 tabular">${usd(sp.usdCents)}</span>
+      </span>
+      <span class="text-zinc-400 shrink-0">${icon(open ? 'chevron-up' : 'chevron-down', 'w-4 h-4')}</span>
+    </button>
+    ${open ? `<div class="border-t border-zinc-100 px-4 sm:px-5 py-4">${archiveDetails(a)}</div>` : ''}
+  </div>`;
+}
+
+function ledgerTab(v, o) {
+  const sub = o.ledgerSub ?? 'live';
+  const archives = o.archives;
+  let content = '';
+  if (sub === 'live') {
+    const evs = (v.ledger ?? []).slice().reverse();
+    content = evs.length === 0
+      ? `<div class="bg-white rounded-3xl ios-shadow p-8 text-center"><p class="text-sm font-semibold">Nothing recorded yet</p><p class="text-xs text-zinc-500 mt-1">Value updates and transfers will appear here.</p></div>`
+      : `<div class="bg-white rounded-3xl ios-shadow divide-y divide-zinc-100 overflow-hidden">${evs.map((ev) => eventRow(ev, v.partners)).join('')}</div>`;
+  } else if (archives === null || archives === undefined) {
+    content = `<div class="bg-white rounded-3xl ios-shadow p-8 text-center text-sm text-zinc-500">Loading archive…</div>`;
+  } else if (archives.error) {
+    content = `<div class="bg-white rounded-3xl ios-shadow p-8 text-center"><p class="text-sm text-rose-600">${esc(archives.error)}</p><button type="button" data-action="load-archives" class="mt-3 chip-btn bg-black text-white">Try again</button></div>`;
+  } else if (archives.list.length === 0) {
+    content = `<div class="bg-white rounded-3xl ios-shadow p-8 text-center"><p class="text-sm font-semibold">No archived chapters yet</p><p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">When the admin ends a pool and resets, the finished chapter is kept here — every event and the final summary.</p></div>`;
+  } else {
+    content = `<div class="space-y-3">${archives.list.map((a) => archiveCard(a, o.archiveOpenId)).join('')}</div>`;
+  }
+  const archLabel = archives && Array.isArray(archives.list) ? ` (${archives.list.length})` : '';
+  return `<div class="anim-fade-in max-w-5xl mx-auto px-5 md:px-8 pt-6 space-y-5">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="text-[26px] font-semibold tracking-tight leading-none">Share ledger</h2>
+        <p class="text-xs text-zinc-500 mt-1.5">Every event, in order — nothing is deleted; corrections are new entries.</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        ${v.isAdmin && v.pool.status === 'active' ? `<button type="button" data-action="open-transfer" class="hidden sm:inline-flex chip-btn bg-black text-white hover:bg-zinc-800 px-4 py-2.5">${icon('plus', 'w-3.5 h-3.5')} New transfer</button>` : ''}
+        <button type="button" data-action="logout" class="md:hidden chip-btn bg-white border border-zinc-200 text-zinc-700">${icon('lock', 'w-3 h-3')} Exit</button>
+      </div>
+    </div>
+    <div class="bg-zinc-200/70 p-1 rounded-full flex max-w-xs">
+      <button type="button" data-action="ledger-sub" data-sub="live" class="flex-1 py-2 text-xs font-semibold rounded-full transition ${sub === 'live' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Live history</button>
+      <button type="button" data-action="ledger-sub" data-sub="archive" class="flex-1 py-2 text-xs font-semibold rounded-full transition ${sub === 'archive' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Archive${esc(archLabel)}</button>
+    </div>
+    ${content}
+    <p class="text-[11px] text-zinc-400 text-center pb-2">Each entry has its date, time and reference number. Transfers show the % of the pool moved, the price paid and the seller's realized result.</p>
+  </div>`;
+}
+
+/* ----------------------------- analytics ----------------------------- */
+
+function analyticsTab(v, o) {
+  const p = v.pool;
+  const isEmpty = (v.history ?? []).length === 0;
+  const rows = v.partners.map((x) => `<tr class="border-t border-zinc-100">
+      <td class="py-3 pr-3">
+        <div class="flex items-center gap-2.5 min-w-[140px]">
+          ${avatarHtml(x, v.avatars, 'w-8 h-8', 'text-[10px]')}
+          <div class="min-w-0">
+            <p class="text-xs font-semibold truncate">${esc(x.name)}</p>
+            <p class="text-[10px] text-zinc-400">${x.status === 'investor' ? 'Investor' : 'Observer'}</p>
+          </div>
+        </div>
+      </td>
+      <td class="py-3 px-2 text-right text-xs font-semibold tabular">${pct(x.pctMicros)}</td>
+      <td class="py-3 px-2 text-right text-xs tabular text-zinc-500">${bdt(x.costBasisPaisa)}</td>
+      <td class="py-3 px-2 text-right text-xs tabular font-semibold">${bdt(x.valueBdtPaisa)}</td>
+      <td class="py-3 px-2 text-right text-xs tabular font-semibold ${pnlTone(x.pnlBdtPaisa)}">${bdt(x.pnlBdtPaisa, { plus: true })}<span class="block text-[10px] font-normal">${pnlPct(x.pnlPercentMicros)}</span></td>
+      <td class="py-3 pl-2 text-right text-xs tabular ${pnlTone(x.realizedPaisa)}">${x.realizedPaisa !== 0 ? bdt(x.realizedPaisa, { plus: true }) : '<span class="text-zinc-300">—</span>'}</td>
+    </tr>`).join('');
+
+  return `<div class="anim-fade-in max-w-5xl mx-auto px-5 md:px-8 pt-6 space-y-5">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="text-[26px] font-semibold tracking-tight leading-none">Analytics</h2>
+        <p class="text-xs text-zinc-500 mt-1.5">Value over time, who owns what, and every holder's numbers.</p>
+      </div>
+      <button type="button" data-action="logout" class="md:hidden chip-btn bg-white border border-zinc-200 text-zinc-700 shrink-0">${icon('lock', 'w-3 h-3')} Exit</button>
+    </div>
+
+    <div class="bg-white rounded-3xl ios-shadow p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-[15px] font-semibold">Pool value over time</h3>
+          <p class="text-[11px] text-zinc-500 mt-0.5">In ৳ · each point is a value entry · dashed line = goal</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="bg-zinc-100 p-1 rounded-full flex">
+            ${[['7d', '7D'], ['30d', '30D'], ['all', 'All']].map(([k, label]) => `<button type="button" data-action="chart-range" data-range="${k}" class="px-3 py-1.5 rounded-full text-[11px] font-semibold transition ${o.range === k ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">${label}</button>`).join('')}
+          </div>
+          <button type="button" data-action="toggle-friends" class="chip-btn ${o.showFriends ? 'bg-black text-white' : 'bg-zinc-100 text-zinc-600'}" title="Show each friend's line">${icon('users', 'w-3.5 h-3.5')} Friends</button>
+        </div>
+      </div>
+      ${isEmpty
+    ? `<div class="rounded-2xl bg-zinc-50 border border-zinc-100 py-14 text-center"><p class="text-sm font-semibold">No value entries yet</p><p class="text-xs text-zinc-500 mt-1">The chart starts with the opening value at Lock.</p></div>`
+    : `<div class="chart-box"><canvas id="valueChart" aria-label="Pool value chart"></canvas></div>
+         <p id="chart-empty-note" class="hidden text-xs text-zinc-500 text-center py-10">No value entries in this range — try “All”.</p>`}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+      <div class="bg-white rounded-3xl ios-shadow p-4 sm:p-5 lg:col-span-2">
+        <h3 class="text-[15px] font-semibold">Equity split</h3>
+        <p class="text-[11px] text-zinc-500 mt-0.5 mb-2">Who owns how much of the pool today</p>
+        ${v.holders.length === 0
+    ? `<p class="text-xs text-zinc-500 py-10 text-center">No holders.</p>`
+    : `<div class="chart-box-doughnut"><canvas id="equityChart" aria-label="Equity doughnut"></canvas></div>
+           <div class="mt-3 space-y-2">
+             ${v.holders.map((x, i) => `<div class="flex items-center gap-2.5 text-xs">
+               <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${FRIEND_COLORS[i % FRIEND_COLORS.length]}"></span>
+               <span class="min-w-0 flex-1 truncate">${esc(x.name)}</span>
+               <span class="font-semibold tabular">${pct(x.pctMicros)}</span>
+               <span class="text-zinc-400 tabular w-[74px] text-right">${bdt(x.valueBdtPaisa)}</span>
+             </div>`).join('')}
+           </div>`}
+      </div>
+
+      <div class="bg-white rounded-3xl ios-shadow p-4 sm:p-5 lg:col-span-3">
+        <div class="flex items-center justify-between gap-3 mb-1">
+          <h3 class="text-[15px] font-semibold">Holder numbers</h3>
+          <span class="text-[11px] text-zinc-400 tabular">Pool ${bdt(p.bdtPaisa)}</span>
+        </div>
+        <div class="overflow-x-auto no-scrollbar -mx-1 px-1">
+          <table class="w-full min-w-[560px] border-collapse">
+            <thead>
+              <tr class="text-[10px] uppercase tracking-wide text-zinc-400">
+                <th class="text-left font-semibold py-2 pr-3">Friend</th>
+                <th class="text-right font-semibold py-2 px-2">Equity</th>
+                <th class="text-right font-semibold py-2 px-2">Cost basis</th>
+                <th class="text-right font-semibold py-2 px-2">Value</th>
+                <th class="text-right font-semibold py-2 px-2">Unrealized P/L</th>
+                <th class="text-right font-semibold py-2 pl-2">Realized</th>
+              </tr>
+            </thead>
+            <tbody>${rows || `<tr><td colspan="6" class="text-center text-xs text-zinc-500 py-8">No partners yet.</td></tr>`}</tbody>
+          </table>
+        </div>
+        <p class="text-[10px] text-zinc-400 mt-3 leading-relaxed">Cost basis = what the friend actually paid for the share they hold now. Unrealized P/L = value today − cost basis. Realized = result already locked in from slices sold.</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+const FRIEND_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#14b8a6', '#ef4444', '#6366f1', '#84cc16', '#a855f7'];
+
+/* ----------------------------- admin ----------------------------- */
+
+function adminTab(v, o) {
+  const p = v.pool;
+  const accounts = o.accounts;
+  const status = p.status;
+  const actionBtns = status === 'active'
+    ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <button type="button" data-action="open-transfer" class="rounded-2xl bg-zinc-900 text-white hover:bg-zinc-800 px-4 py-3 text-xs font-semibold flex items-center justify-center gap-2">${icon('arrow-left-right', 'w-3.5 h-3.5')} New transfer</button>
+        <button type="button" data-action="open-modal" data-modal="value" class="rounded-2xl bg-zinc-100 hover:bg-zinc-200 px-4 py-3 text-xs font-semibold flex items-center justify-center gap-2">${icon('trending-up', 'w-3.5 h-3.5')} Update value</button>
+        <button type="button" data-action="open-modal" data-modal="rate" class="rounded-2xl bg-zinc-100 hover:bg-zinc-200 px-4 py-3 text-xs font-semibold flex items-center justify-center gap-2">${icon('refresh-cw', 'w-3.5 h-3.5')} Set rate</button>
+        <button type="button" data-action="open-modal" data-modal="goal" class="rounded-2xl bg-zinc-100 hover:bg-zinc-200 px-4 py-3 text-xs font-semibold flex items-center justify-center gap-2">${icon('target', 'w-3.5 h-3.5')} Set goal</button>
+      </div>`
+    : `<div class="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 leading-relaxed">This chapter is ended and read-only. Reset when you're ready to start a new chapter — the ended one is kept in the Archive with its full history and final summary.</div>`;
+
+  const accountsBody = !accounts
+    ? `<p class="text-sm text-zinc-500 text-center py-6">Loading accounts…</p>`
+    : accounts.error
+    ? `<div class="text-center py-6"><p class="text-sm text-rose-600">${esc(accounts.error)}</p><button type="button" data-action="load-accounts" class="mt-3 chip-btn bg-black text-white">Try again</button></div>`
+    : `<div class="divide-y divide-zinc-100 -mx-1">
+        ${accounts.partners.map((a) => `<div class="flex items-center gap-3 px-1 py-3">
+          ${avatarHtml({ id: a.partnerId, name: a.name }, v.avatars, 'w-9 h-9', 'text-[11px]')}
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold truncate">${esc(a.name)} ${a.username ? '' : '<span class="text-[10px] font-medium text-zinc-400">· not signed up yet</span>'}</p>
+            <p class="text-[11px] text-zinc-500 truncate">${a.username ? `ID: <b class="font-semibold text-zinc-700">${esc(a.username)}</b>` : 'They sign up from the login screen with the invite code (SOTP).'}</p>
+          </div>
+          <span class="text-[10px] font-semibold px-2 py-1 rounded-full ${a.status === 'investor' ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-100 text-zinc-600'} shrink-0">${a.status === 'investor' ? 'Investor' : 'Observer'}</span>
+          <button type="button" data-action="change-photo" data-partner="${esc(a.partnerId)}" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-700 shrink-0" title="Change photo">${icon('camera', 'w-3.5 h-3.5')}</button>
+          ${a.username ? `<button type="button" data-action="reset-password" data-partner="${esc(a.partnerId)}" data-name="${esc(a.name)}" data-username="${esc(a.username)}" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-700 shrink-0" title="Reset password">${icon('key-round', 'w-3.5 h-3.5')}</button>` : ''}
+        </div>`).join('') || `<p class="text-sm text-zinc-500 text-center py-6">No partner slots yet. Add partners in Setup.</p>`}
+      </div>
+      ${accounts.orphans && accounts.orphans.length ? `<div class="mt-4 pt-4 border-t border-zinc-100">
+        <p class="text-[11px] font-semibold text-zinc-500 mb-2">Logins not linked to a slot in this chapter</p>
+        ${accounts.orphans.map((a) => `<p class="text-xs text-zinc-600 py-1"><b class="font-semibold">@${esc(a.username)}</b> — ${esc(a.name)} <span class="text-zinc-400">· they can log in and link with the invite code</span></p>`).join('')}
+      </div>` : ''}
+      <p class="text-[11px] text-zinc-400 mt-4 leading-relaxed">Friends sign up themselves from the login screen with the invite code (SOTP). Use the camera button to set a photo, and the key button to set a new password for a friend (their old sessions are signed out).</p>`;
+
+  return `<div class="anim-fade-in max-w-5xl mx-auto px-5 md:px-8 pt-6 space-y-5">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="text-[26px] font-semibold tracking-tight leading-none">Pool admin</h2>
+        <p class="text-xs text-zinc-500 mt-1.5">Chapter ${esc(p.id ?? '—')} · ${esc(p.name)} · <span class="font-semibold text-zinc-700">${(STATUS[status] ?? STATUS.setup).label}</span></p>
+      </div>
+      <button type="button" data-action="logout" class="md:hidden chip-btn bg-white border border-zinc-200 text-zinc-700 shrink-0">${icon('lock', 'w-3 h-3')} Exit</button>
+    </div>
+
+    <div class="bg-white rounded-3xl ios-shadow p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center gap-2 text-[11px]">
+        <span class="px-2.5 py-1.5 rounded-full bg-zinc-100 tabular">Value <b class="font-semibold">${usd(p.usdCents)}</b> · ${bdt(p.bdtPaisa)}</span>
+        <span class="px-2.5 py-1.5 rounded-full bg-zinc-100 tabular">Rate <b class="font-semibold">৳${plainRate(p.rateMicros)}</b> / $1</span>
+        <span class="px-2.5 py-1.5 rounded-full bg-zinc-100 tabular">Goal <b class="font-semibold">${p.goalBdtPaisa > 0 ? bdt(p.goalBdtPaisa) : '—'}</b></span>
+        <span class="px-2.5 py-1.5 rounded-full bg-zinc-100 tabular">Value entries <b class="font-semibold">${p.valuationCount}</b></span>
+      </div>
+      ${actionBtns}
+      ${status === 'active' ? `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+        <p class="text-[11px] text-zinc-500 leading-relaxed">Ending freezes the pool and shows the final summary. It cannot be undone.</p>
+        <button type="button" data-action="open-modal" data-modal="end" class="chip-btn bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 px-4 py-2.5 shrink-0 justify-center">${icon('flag', 'w-3.5 h-3.5')} End pool…</button>
+      </div>` : `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+        <p class="text-[11px] text-zinc-500 leading-relaxed">Start a new chapter: fresh setup, empty investors. This chapter moves to the Archive. Friends keep their logins and link to their new slot with the invite code.</p>
+        <button type="button" data-action="open-modal" data-modal="reset" class="chip-btn bg-black text-white hover:bg-zinc-800 px-4 py-2.5 shrink-0 justify-center">${icon('rotate-ccw', 'w-3.5 h-3.5')} Reset &amp; start new chapter…</button>
+      </div>`}
+      ${status === 'active' ? `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-zinc-100">
+        <p class="text-[11px] text-zinc-500 leading-relaxed">Someone joined who isn't an investor? Add an observer slot (0 invested) — after Lock no money can be added; they can only buy a share from a holder by a transfer.</p>
+        <button type="button" data-action="open-modal" data-modal="partner" class="chip-btn bg-zinc-100 hover:bg-zinc-200 text-zinc-800 px-4 py-2.5 shrink-0 justify-center">${icon('user-plus', 'w-3.5 h-3.5')} Add partner (observer)…</button>
+      </div>` : ''}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="bg-white rounded-3xl ios-shadow p-4 sm:p-5">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-700">${icon('file-json', 'w-4 h-4')}</span>
+          <h3 class="text-[15px] font-semibold">Download backup</h3>
+        </div>
+        <p class="text-[11px] text-zinc-500 leading-relaxed mb-3">One JSON file with every chapter, partner, event, login name and photo. No passwords are included.</p>
+        <button type="button" data-action="download-backup" class="chip-btn bg-black text-white hover:bg-zinc-800 px-4 py-2.5">${icon('download', 'w-3.5 h-3.5')} Download backup (JSON)</button>
+      </div>
+      <div class="bg-white rounded-3xl ios-shadow p-4 sm:p-5">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-700">${icon('sheet', 'w-4 h-4')}</span>
+          <h3 class="text-[15px] font-semibold">Download history</h3>
+        </div>
+        <p class="text-[11px] text-zinc-500 leading-relaxed mb-3">A CSV file (opens in Excel) of this chapter's ledger: transfers, value entries, rate and goal changes.</p>
+        <button type="button" data-action="download-csv" class="chip-btn bg-black text-white hover:bg-zinc-800 px-4 py-2.5">${icon('download', 'w-3.5 h-3.5')} Download history (CSV)</button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-3xl ios-shadow p-4 sm:p-5">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-700">${icon('users', 'w-4 h-4')}</span>
+        <h3 class="text-[15px] font-semibold">Accounts &amp; access</h3>
+      </div>
+      <p class="text-[11px] text-zinc-500 leading-relaxed mb-3">Your admin login is <b class="font-semibold text-zinc-700">admin</b> with the server's admin password. Each friend has their own ID and password; their badge follows the share they hold.</p>
+      ${accountsBody}
+    </div>
+  </div>`;
+}
+
+/* ============================== modals.js ============================== */
+/**
+ * FFX frontend — modal templates (admin actions, transfer keypad, receipt).
+ * Pure render functions: they receive the controller state S and return HTML.
+ */
+
+
+const closeBtn = `<button type="button" data-action="modal-close" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 shrink-0" aria-label="Close">${icon('x', 'w-4 h-4')}</button>`;
+
+function shell(inner, { dark = false } = {}) {
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-card ${dark ? 'modal-card-dark' : ''} anim-sheet" role="dialog" aria-modal="true">${inner}</div>
+  </div>`;
+}
+
+function head(title, sub, dark = false) {
+  return `<div class="flex items-start justify-between gap-3 mb-4">
+    <div class="min-w-0">
+      <h3 class="text-lg font-semibold tracking-tight ${dark ? 'text-white' : 'text-zinc-900'}">${esc(title)}</h3>
+      ${sub ? `<p class="text-xs ${dark ? 'text-zinc-400' : 'text-zinc-500'} mt-1 leading-relaxed">${sub}</p>` : ''}
+    </div>
+    ${dark
+    ? `<button type="button" data-action="modal-close" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-300 shrink-0" aria-label="Close">${icon('x', 'w-4 h-4')}</button>`
+    : closeBtn}
+  </div>`;
+}
+
+function errorBox(msg, dark = false) {
+  if (!msg) return '';
+  return `<p class="text-xs ${dark ? 'text-rose-300 bg-rose-500/10 border-rose-500/20' : 'text-rose-600 bg-rose-50 border-rose-100'} border rounded-xl px-3.5 py-2.5 mb-4" role="alert">${esc(msg)}</p>`;
+}
+
+function offlineNote(dark = false) {
+  return `<p class="text-[11px] ${dark ? 'text-amber-300' : 'text-amber-700'} mb-3">Can't reach the server — saving is blocked. Try again.</p>`;
+}
+
+function noteField(S, placeholder = 'Optional note…') {
+  const dark = S.modal === 'transfer';
+  return `<div class="${S.modal === 'transfer' ? 'mt-3' : 'mt-4'}">
+    <label class="ffx-label ${dark ? '!text-zinc-500' : ''}" for="md-note">Note <span class="font-normal text-zinc-400">(optional)</span></label>
+    <input id="md-note" name="note" class="${dark ? 'ffx-input-dark' : 'ffx-input'}" type="text" maxlength="300" autocomplete="off" placeholder="${esc(placeholder)}" value="${esc(S.modalDraft.note ?? '')}" />
+  </div>`;
+}
+
+function submitBtn(S, label, { dark = false, danger = false } = {}) {
+  const cls = danger
+    ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-600/20'
+    : dark ? 'bg-white hover:bg-zinc-200 text-black' : 'bg-black hover:bg-zinc-800 text-white shadow-lg shadow-black/15';
+  return `<button type="submit" ${S.modalBusy ? 'disabled' : ''} class="w-full mt-5 py-4 rounded-full font-semibold text-sm active:scale-[0.98] transition disabled:opacity-50 ${cls}">${esc(S.modalBusy ? 'Saving…' : label)}</button>`;
+}
+
+function form(S, inner) {
+  // Same padding as the non-form sheets (transfer, photo, receipt) so buttons
+  // never sit flush against the rounded bottom of the sheet.
+  return `<form data-form="modal" autocomplete="off" novalidate class="p-5 sm:p-6">${inner}</form>`;
+}
+
+/* ----------------------------- admin modals ----------------------------- */
+
+function lockModal(S) {
+  const p = S.view.pool;
+  const partners = S.view.partners;
+  const total = p.totalWeightPaisa;
+  const rows = partners.map((x) => `<div class="flex items-center justify-between gap-3 py-2 border-b border-zinc-100 last:border-0">
+      <span class="flex items-center gap-2.5 min-w-0">${avatarHtml(x, S.view.avatars, 'w-7 h-7', 'text-[10px]')}<span class="text-xs font-semibold truncate">${esc(x.name)}</span></span>
+      <span class="text-right shrink-0 tabular"><b class="text-xs font-semibold">${bdt(x.draftedInvestedPaisa ?? 0)}</b> <span class="text-[11px] text-zinc-500">${pct(x.pctMicros)}</span></span>
+    </div>`).join('');
+  return shell(form(S, `
+    ${head('Lock the pool?', 'Check everything once more — this cannot be undone.')}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5">
+      <p class="text-[11px] font-semibold text-zinc-500 mb-1">Everyone's opening share</p>
+      ${rows || '<p class="text-xs text-zinc-500 py-2">No investors yet.</p>'}
+      <div class="flex items-center justify-between pt-2 mt-1 border-t border-zinc-200 text-xs"><span class="font-semibold text-zinc-500">Total invested</span><span class="font-semibold tabular">${bdt(total)}</span></div>
+    </div>
+    <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 mt-3 grid grid-cols-3 gap-3 text-xs">
+      <div><p class="text-[10px] text-zinc-500">Starting value</p><p class="font-semibold tabular mt-0.5">${usd(p.startUsdCents)}</p><p class="text-[10px] text-zinc-400 tabular">${bdt(p.bdtPaisa)}</p></div>
+      <div><p class="text-[10px] text-zinc-500">Rate</p><p class="font-semibold tabular mt-0.5">৳${plainRate(p.rateMicros)}</p></div>
+      <div><p class="text-[10px] text-zinc-500">Goal</p><p class="font-semibold tabular mt-0.5">${bdt(p.goalBdtPaisa)}</p></div>
+    </div>
+    <div class="mt-3 rounded-2xl bg-rose-50 border border-rose-100 p-3.5 text-[11px] text-rose-800 leading-relaxed flex gap-2.5">
+      ${icon('alert-triangle', 'w-4 h-4 shrink-0 mt-0.5')}
+      <span><b>One-way.</b> After Lock, investors and amounts are read-only. No money can be added and nobody new can join as an investor — shares only move between friends by a transfer.</span>
+    </div>
+    ${noteField(S, 'Optional note for this lock…')}
+    ${submitBtn(S, 'Yes, lock the pool')}
+  `));
+}
+
+function investorModal(S) {
+  const d = S.modalDraft;
+  const editing = !!d.id;
+  return shell(form(S, `
+    ${head(editing ? 'Edit investor' : 'Add investor', editing ? 'Change the name or the amount they put in.' : 'Add a friend and what they put into the pool (in ৳).')}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <div class="space-y-4">
+      <div>
+        <label class="ffx-label" for="md-name">Friend's name</label>
+        <input id="md-name" name="name" class="ffx-input" type="text" maxlength="60" placeholder="e.g. Safwan" value="${esc(d.name ?? '')}" required autofocus />
+      </div>
+      <div>
+        <label class="ffx-label" for="md-amount">Invested amount (৳)</label>
+        <input id="md-amount" name="amount" class="ffx-input tabular" type="text" inputmode="decimal" placeholder="e.g. 3050" value="${esc(d.amountText ?? '')}" required />
+        <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">Their share % at Lock = this ৳ ÷ total invested ৳. You can change it until the pool is locked.</p>
+      </div>
+    </div>
+    ${submitBtn(S, editing ? 'Save changes' : 'Add investor')}
+  `));
+}
+
+function removeInvestorModal(S) {
+  const d = S.modalDraft;
+  return shell(form(S, `
+    ${head('Remove investor?', `Remove <b class="text-zinc-700">${esc(d.name)}</b> from the setup draft? They invested ${bdt(d.amountPaisa ?? 0)}.`)}
+    ${errorBox(S.modalError)}
+    ${submitBtn(S, 'Remove', { danger: true })}
+  `));
+}
+
+function valueModal(S) {
+  const d = S.modalDraft;
+  const p = S.view.pool;
+  const isBdt = d.mode === 'bdt';
+  return shell(form(S, `
+    ${head('Update pool value', 'Type today\'s total pool value. Each entry is kept in the history — nothing is overwritten.')}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 mb-4 flex items-center justify-between gap-3 text-xs">
+      <div><p class="text-[10px] text-zinc-500">Value right now</p><p class="font-semibold tabular mt-0.5">${usd(p.usdCents)} · ${bdt(p.bdtPaisa)}</p></div>
+      <span class="px-2.5 py-1 rounded-full bg-white border border-zinc-200 tabular">$1 = ৳${plainRate(p.rateMicros)}</span>
+    </div>
+    <div class="bg-zinc-100 p-1 rounded-full flex mb-4">
+      <button type="button" data-action="md-value-mode" data-mode="usd" class="flex-1 py-2 text-xs font-semibold rounded-full transition ${!isBdt ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Enter in $ (USD)</button>
+      <button type="button" data-action="md-value-mode" data-mode="bdt" class="flex-1 py-2 text-xs font-semibold rounded-full transition ${isBdt ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Enter in ৳ (BDT)</button>
+    </div>
+    <label class="ffx-label" for="md-value">${isBdt ? 'Pool value today (৳)' : 'Pool value today ($)'}</label>
+    <div class="relative">
+      <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-500">${isBdt ? '৳' : '$'}</span>
+      <input id="md-value" name="value" class="ffx-input tabular !pl-9" type="text" inputmode="decimal" placeholder="${isBdt ? 'e.g. 48700' : 'e.g. 365.70'}" value="${esc(d.valueText ?? '')}" autocomplete="off" autofocus />
+    </div>
+    <p id="md-value-preview" class="text-[11px] text-zinc-500 mt-2 ml-1 tabular">${isBdt ? '≈ — in $ at the current rate' : '≈ — in ৳ at the current rate'}</p>
+    ${noteField(S, 'Optional note, e.g. "after market close"…')}
+    ${submitBtn(S, 'Save new value')}
+  `));
+}
+
+function rateModal(S) {
+  const d = S.modalDraft;
+  const p = S.view.pool;
+  return shell(form(S, `
+    ${head('Set USD → BDT rate', 'The rate converts the pool\'s $ value into ৳. Past value entries keep the rate they were recorded with.')}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 mb-4 text-xs flex items-center justify-between">
+      <span class="text-zinc-500">Current rate</span><span class="font-semibold tabular">৳${plainRate(p.rateMicros)} per $1</span>
+    </div>
+    <label class="ffx-label" for="md-rate">New rate (৳ per $1)</label>
+    <div class="relative">
+      <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-500">৳</span>
+      <input id="md-rate" name="rate" class="ffx-input tabular !pl-9" type="text" inputmode="decimal" placeholder="e.g. 133.15" value="${esc(d.rateText ?? '')}" autocomplete="off" autofocus />
+    </div>
+    <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">Up to 6 decimal places. Changing the rate does not change past entries.</p>
+    ${noteField(S, 'Optional note…')}
+    ${submitBtn(S, 'Save new rate')}
+  `));
+}
+
+function goalModal(S) {
+  const d = S.modalDraft;
+  const p = S.view.pool;
+  return shell(form(S, `
+    ${head('Set goal', 'One ৳ target for the pool\'s total value. Progress = pool ৳ ÷ goal.')}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 mb-4 text-xs flex items-center justify-between gap-3">
+      <span class="text-zinc-500">Current goal</span><span class="font-semibold tabular">${p.goalBdtPaisa > 0 ? `${bdt(p.goalBdtPaisa)} (${goalPct(p.goalProgressMicros)})` : 'Not set'}</span>
+    </div>
+    <label class="ffx-label" for="md-goal">New goal (৳)</label>
+    <div class="relative">
+      <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-500">৳</span>
+      <input id="md-goal" name="goal" class="ffx-input tabular !pl-9" type="text" inputmode="decimal" placeholder="e.g. 78300" value="${esc(d.goalText ?? '')}" autocomplete="off" autofocus />
+    </div>
+    <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">Nothing happens automatically when the goal is reached — the admin decides what comes next.</p>
+    ${noteField(S, 'Optional note…')}
+    ${submitBtn(S, 'Save new goal')}
+  `));
+}
+
+function partnerModal(S) {
+  const d = S.modalDraft;
+  return shell(form(S, `
+    ${head('Add partner (observer)', 'Adds a friend with 0% share. After Lock nobody can add money — they can only buy a share from a holder through a transfer.')}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <label class="ffx-label" for="md-name">Friend's name</label>
+    <input id="md-name" name="name" class="ffx-input" type="text" maxlength="60" placeholder="e.g. Rifat" value="${esc(d.name ?? '')}" required autofocus />
+    <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">They sign up later from the login screen with the invite code (SOTP), then appear as an Observer.</p>
+    ${noteField(S, 'Optional note…')}
+    ${submitBtn(S, 'Add partner')}
+  `));
+}
+
+function endModal(S) {
+  const p = S.view.pool;
+  return shell(form(S, `
+    ${head('End this pool?', 'Ending freezes the pool at today\'s numbers and shows the final summary. It cannot be undone.')}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 grid grid-cols-2 gap-3 text-xs">
+      <div><p class="text-[10px] text-zinc-500">Final pool value</p><p class="font-semibold tabular mt-0.5">${usd(p.usdCents)}</p><p class="text-[10px] text-zinc-400 tabular">${bdt(p.bdtPaisa)}</p></div>
+      <div><p class="text-[10px] text-zinc-500">Invested at Lock</p><p class="font-semibold tabular mt-0.5">${bdt(p.totalWeightPaisa)}</p></div>
+      <div><p class="text-[10px] text-zinc-500">Holders' P/L</p><p class="font-semibold tabular mt-0.5 ${pnlTone(p.holdersPnlBdtPaisa)}">${bdt(p.holdersPnlBdtPaisa, { plus: true })}</p></div>
+      <div><p class="text-[10px] text-zinc-500">Goal</p><p class="font-semibold tabular mt-0.5">${p.goalBdtPaisa > 0 ? `${bdt(p.goalBdtPaisa)} · ${p.goalReached ? 'reached' : goalPct(p.goalProgressMicros)}` : '—'}</p></div>
+    </div>
+    <div class="mt-3 rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-[11px] text-amber-900 leading-relaxed flex gap-2.5">
+      ${icon('info', 'w-4 h-4 shrink-0 mt-0.5')}
+      <span>After ending, every screen becomes read-only. When you're ready, <b>Reset</b> starts a new chapter and this one moves to the Archive with its full history and final summary.</span>
+    </div>
+    ${noteField(S, 'Optional note for the final summary…')}
+    ${submitBtn(S, 'End the pool', { danger: true })}
+  `));
+}
+
+function resetModal(S) {
+  const p = S.view.pool;
+  return shell(form(S, `
+    ${head('Reset & start a new chapter?', `Chapter ${esc(p.id ?? '')} (${esc(p.name)}) is archived with its final summary and every event. A brand-new pool starts in Setup with no investors.`)}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 text-[11px] text-zinc-600 leading-relaxed space-y-1.5">
+      <p>• The ended chapter stays available in <b class="text-zinc-800">Share ledger → Archive</b>.</p>
+      <p>• Friends keep their login ID and password, but their account is unlinked from the old slot.</p>
+      <p>• In the new chapter each friend links to their new slot with the invite code (SOTP).</p>
+      <p>• Nothing is deleted — the archive is append-only.</p>
+    </div>
+    ${submitBtn(S, 'Reset & start new chapter')}
+  `));
+}
+
+function resetPasswordModal(S) {
+  const d = S.modalDraft;
+  return shell(form(S, `
+    ${head('Set a new password', `For <b class="text-zinc-700">${esc(d.name)}</b>${d.username ? ` (ID: <b class="text-zinc-700">${esc(d.username)}</b>)` : ''}. Share the new password with them yourself — their old sessions are signed out.`)}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <label class="ffx-label" for="md-password">New password</label>
+    <div class="relative">
+      <input id="md-password" name="password" class="ffx-input pr-12" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" maxlength="128" required autofocus />
+      <button type="button" data-action="toggle-password" data-target="md-password" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700" aria-label="Show password">${icon('eye', 'w-4 h-4')}</button>
+    </div>
+    ${submitBtn(S, 'Set new password')}
+  `));
+}
+
+function changePasswordModal(S) {
+  const u = S.view.user;
+  const eye = (target) => `<button type="button" data-action="toggle-password" data-target="${target}" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700" aria-label="Show password">${icon('eye', 'w-4 h-4')}</button>`;
+  const field = (id, name, label, auto, extra = '') => `<div>
+      <label class="ffx-label" for="${id}">${label}</label>
+      <div class="relative">
+        <input id="${id}" name="${name}" class="ffx-input pr-12" type="password" autocomplete="${auto}" ${extra} />
+        ${eye(id)}
+      </div>
+    </div>`;
+  return shell(form(S, `
+    ${head('Change your password', `For <b class="text-zinc-700">@${esc(u.username)}</b>${u.role === 'admin' ? ' (admin)' : ''}. Other devices signed in to this account will be signed out; this one stays signed in.`)}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <div class="space-y-4">
+      ${field('md-pw-current', 'current', 'Current password', 'current-password', 'placeholder="Your password now" required autofocus')}
+      ${field('md-pw-new', 'new', 'New password', 'new-password', 'placeholder="At least 8 characters" minlength="8" maxlength="128" required')}
+      ${field('md-pw-confirm', 'confirm', 'Confirm new password', 'new-password', 'placeholder="Type the new password again" minlength="8" maxlength="128" required')}
+    </div>
+    ${submitBtn(S, 'Change password')}
+  `));
+}
+
+function photoModal(S) {
+  const d = S.modalDraft;
+  const target = { id: d.partnerId, name: d.name };
+  const has = !!(S.view.avatars ?? {})[d.partnerId];
+  return shell(`<div class="p-5 sm:p-6">
+    ${head('Profile photo', `For <b class="text-zinc-700">${esc(d.name)}</b>. Pick a photo from this device — it is cropped to a circle and resized before upload.`)}
+    ${errorBox(S.modalError)}
+    ${S.offline ? offlineNote() : ''}
+    <div class="flex flex-col items-center gap-4 py-2">
+      ${avatarHtml(target, S.view.avatars, 'w-28 h-28', 'text-3xl')}
+      <label class="chip-btn bg-black text-white hover:bg-zinc-800 px-5 py-3 cursor-pointer ${S.modalBusy ? 'opacity-50 pointer-events-none' : ''}">
+        ${icon('camera', 'w-4 h-4')} ${S.modalBusy ? 'Saving…' : (has ? 'Choose another photo' : 'Choose photo')}
+        <input id="md-photo-file" type="file" accept="image/*" class="hidden" />
+      </label>
+      ${has ? `<button type="button" data-action="photo-remove" class="text-xs font-medium text-rose-600 hover:underline" ${S.modalBusy ? 'disabled' : ''}>Remove photo</button>` : ''}
+      <p class="text-[10px] text-zinc-400 text-center leading-relaxed">Stored as a small JPEG (up to 256×256) for this friend. If no photo is set, a letter circle is shown.</p>
+    </div>
+    <button type="button" data-action="modal-close" class="w-full mt-4 py-3.5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-sm font-semibold text-zinc-800">Done</button>
+  </div>`);
+}
+
+/* ----------------------------- transfer ----------------------------- */
+
+const MODE_SYMBOL = { percent: '', bdt: '৳', usd: '$' };
+
+function chip(name, active, attrs, extra = '') {
+  return `<button type="button" ${attrs} class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition border ${active ? 'bg-white text-black border-white' : 'bg-white/5 text-zinc-300 border-white/10 hover:bg-white/10'} ${extra}">${name}</button>`;
+}
+
+function friendChip(p, active, attrs, avatars) {
+  return `<button type="button" ${attrs} class="shrink-0 flex items-center gap-1.5 pl-1 pr-3 py-1 rounded-full text-[11px] font-semibold transition border ${active ? 'bg-white text-black border-white' : 'bg-white/5 text-zinc-300 border-white/10 hover:bg-white/10'}">
+    ${avatarHtml(p, avatars, 'w-6 h-6', 'text-[9px]')} ${esc(firstName(p.name))}
+  </button>`;
+}
+
+function transferPreview(q, v) {
+  if (!q) return '';
+  const seller = v.partners.find((x) => x.id === q.sellerId);
+  const buyer = v.partners.find((x) => x.id === q.buyerId);
+  const sName = seller ? seller.name : 'Seller';
+  const bName = buyer ? buyer.name : 'Buyer';
+  const row = (l, r) => `<div class="flex items-start justify-between gap-3 py-1.5"><span class="text-zinc-400">${l}</span><span class="text-right text-zinc-100 font-medium tabular">${r}</span></div>`;
+  return `<div class="rounded-2xl bg-white/[0.05] border border-white/10 p-4 mt-4">
+    <p class="text-[10px] font-semibold tracking-wide text-zinc-500 uppercase mb-1">In plain words</p>
+    <p class="text-sm font-semibold leading-snug">${esc(sName)} sells <span class="text-white">${pct(q.percentMicros)}</span> of the pool to ${esc(bName)}.</p>
+    <div class="mt-2.5 text-xs divide-y divide-white/5">
+      ${row('Share moved (weight at Lock)', bdt(q.movedWeightPaisa))}
+      ${row('Price paid by ' + esc(firstName(bName)), `${bdt(q.pricePaidPaisa)}${q.priceEdited ? ` <span class="text-zinc-500 font-normal">(today's price ${bdt(q.defaultPricePaidPaisa)})</span>` : ''}`)}
+      ${row('Cost of the slice sold', bdt(q.sliceCostPaisa))}
+      ${row('Seller realized result', `<span class="${pnlToneDark(q.realizedPaisa)}">${bdt(q.realizedPaisa, { plus: true })}</span>`)}
+      ${row(esc(firstName(sName)) + "'s share", `${pct(q.sellerPctBeforeMicros)} → <b>${pct(q.sellerPctAfterMicros)}</b>`)}
+      ${row(esc(firstName(bName)) + "'s share", `${pct(q.buyerPctBeforeMicros)} → <b>${pct(q.buyerPctAfterMicros)}</b>`)}
+    </div>
+    ${q.sellerBecomesObserver ? `<div class="mt-3 rounded-xl bg-amber-500/10 border border-amber-500/25 p-3 text-[11px] text-amber-200 leading-relaxed flex gap-2.5">
+      ${icon('alert-triangle', 'w-4 h-4 shrink-0 mt-0.5')}
+      <span><b>${esc(sName)} is selling their whole share and becomes an Observer (0%).</b> They stay in the pool with no share, can buy back later through a new transfer, and their exit is saved with the realized result above. From then on they no longer see the ledger or archive.</span>
+    </div>` : ''}
+    ${q.buyerBecomesInvestor ? `<div class="mt-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3 text-[11px] text-emerald-200 leading-relaxed flex gap-2.5">
+      ${icon('sparkles', 'w-4 h-4 shrink-0 mt-0.5')}
+      <span><b>${esc(bName)} becomes an Investor</b> with ${pct(q.buyerPctAfterMicros)} of the pool.</span>
+    </div>` : ''}
+  </div>`;
+}
+
+function transferModal(S) {
+  const v = S.view;
+  const tr = S.transfer;
+  const partners = v.partners;
+  const seller = partners.find((p) => p.id === tr.sellerId) || null;
+  const buyer = partners.find((p) => p.id === tr.buyerId) || null;
+  const quote = tr.quote;
+  const canConfirm = !!quote && !tr.busy && !S.offline && !tr.quoteLoading;
+
+  const sellerChips = v.holders.map((p) => friendChip(p, p.id === tr.sellerId, `data-action="tr-pick" data-role="seller" data-id="${esc(p.id)}"`, v.avatars)).join('')
+    || '<span class="text-[11px] text-zinc-500">No one holds a share right now.</span>';
+  const buyerChips = partners.filter((p) => p.id !== tr.sellerId).map((p) => friendChip(p, p.id === tr.buyerId, `data-action="tr-pick" data-role="buyer" data-id="${esc(p.id)}"`, v.avatars)).join('')
+    || '<span class="text-[11px] text-zinc-500">Nobody else in the pool yet.</span>';
+
+  const modeChips = [['percent', '% of pool'], ['bdt', '৳ amount'], ['usd', '$ amount']].map(([k, label]) => chip(label, tr.mode === k && !tr.whole, `data-action="tr-mode" data-mode="${k}"`)).join('');
+
+  // Big display
+  let displayMain;
+  let displaySub = '';
+  if (tr.whole && seller) {
+    displayMain = `<span class="text-[34px] font-semibold tracking-tight leading-none">Whole share</span>`;
+    displaySub = `${esc(firstName(seller.name))}'s entire share · ${pct(seller.pctMicros)} of the pool · ${bdt(seller.valueBdtPaisa)} today`;
+  } else {
+    const sym = tr.mode === 'percent' ? '' : MODE_SYMBOL[tr.mode];
+    const suffix = tr.mode === 'percent' ? '%' : '';
+    const shown = tr.input === '' ? '0' : tr.input;
+    displayMain = `<span class="text-zinc-500 text-2xl font-medium mr-1">${sym}</span><span class="text-[40px] font-semibold tracking-tight leading-none tabular">${esc(shown)}</span><span class="text-zinc-400 text-xl font-medium ml-1">${suffix}</span>`;
+    if (seller) {
+      const other = tr.mode === 'percent' ? `up to ${pct(seller.pctMicros)}` : tr.mode === 'bdt' ? `up to ${bdt(seller.valueBdtPaisa)}` : `up to ${usd(seller.valueUsdCents)}`;
+      displaySub = `${esc(firstName(seller.name))} owns ${pct(seller.pctMicros)} · ${other}`;
+    } else {
+      displaySub = 'Pick who is selling first';
+    }
+  }
+
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
+  const keypad = keys.map((k) => k === 'del'
+    ? `<button type="button" data-action="tr-key" data-key="del" class="key-btn key-muted" aria-label="Delete">${icon('delete', 'w-5 h-5')}</button>`
+    : `<button type="button" data-action="tr-key" data-key="${k}" class="key-btn tabular">${k}</button>`).join('');
+
+  const defaultPriceText = quote ? plainTaka(quote.defaultPricePaidPaisa) : '';
+  const pricePlaceholder = quote ? defaultPriceText : '0.00';
+  const priceSub = quote
+    ? (tr.priceInput.trim() !== ''
+      ? `Today's price for this slice is ${bdt(quote.defaultPricePaidPaisa)} <button type="button" data-action="tr-price-reset" class="underline font-semibold text-zinc-300 hover:text-white">use default</button>`
+      : `Default = today's price for this slice (${bdt(quote.defaultPricePaidPaisa)}). Type a different ৳ amount if they agreed on another price.`)
+    : `Defaults to today's price for the slice. Type a ৳ amount to override it.`;
+
+  let previewHtml = '';
+  if (tr.quoteLoading) {
+    previewHtml = `<div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 mt-4 text-xs text-zinc-400 text-center">Checking the numbers…</div>`;
+  } else if (quote) {
+    previewHtml = transferPreview(quote, v);
+  } else if (tr.quoteError) {
+    const msg = tr.quoteError;
+    previewHtml = `<div class="rounded-2xl bg-rose-500/10 border border-rose-500/25 p-3.5 mt-4 text-xs text-rose-200 leading-relaxed" role="alert">
+      ${esc(msg)}
+      ${seller && tr.mode === 'percent' && !tr.whole ? `<button type="button" data-action="tr-whole" class="mt-2.5 block w-full py-2.5 rounded-full bg-white text-black font-semibold text-xs">Sell ${esc(firstName(seller.name))}'s whole share (${pct(seller.pctMicros)})</button>` : ''}
+    </div>`;
+  } else {
+    previewHtml = `<div class="rounded-2xl bg-white/[0.04] border border-dashed border-white/10 p-4 mt-4 text-xs text-zinc-500 text-center leading-relaxed">${!seller ? 'Pick who is selling.' : !buyer ? 'Pick who is buying.' : 'Enter an amount with the keypad, or tap “Whole share”.'}</div>`;
+  }
+
+  return shell(`<div class="p-5 sm:p-6">
+    ${head('New transfer', 'Move a share from one friend to another. The server checks every number.', true)}
+    ${errorBox(tr.error || S.modalError, true)}
+    ${S.offline ? offlineNote(true) : ''}
+
+    <p class="ffx-label !text-zinc-500">Seller</p>
+    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 mb-3">${sellerChips}</div>
+    <p class="ffx-label !text-zinc-500">Buyer</p>
+    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 mb-4">${buyerChips}</div>
+
+    <div class="rounded-3xl bg-black border border-white/10 p-4">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-3">
+        ${modeChips}
+        ${chip('Whole share', tr.whole, 'data-action="tr-whole"')}
+      </div>
+      <div class="text-center py-2 min-h-[72px] flex flex-col items-center justify-center">
+        <div class="flex items-baseline justify-center">${displayMain}</div>
+        <p class="text-[11px] text-zinc-500 mt-2 tabular">${displaySub}</p>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mt-3">${keypad}</div>
+    </div>
+
+    <div class="mt-4">
+      <label class="ffx-label !text-zinc-500" for="tr-price">Price paid (৳) <span class="font-normal text-zinc-600">— optional override</span></label>
+      <div class="relative">
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-500">৳</span>
+        <input id="tr-price" type="text" inputmode="decimal" autocomplete="off" class="ffx-input-dark tabular !pl-9" placeholder="${esc(pricePlaceholder)}" value="${esc(tr.priceInput)}" />
+      </div>
+      <p class="text-[10px] text-zinc-500 mt-1.5 ml-1 leading-relaxed tabular">${priceSub}</p>
+    </div>
+
+    ${previewHtml}
+
+    <div class="mt-4">
+      <label class="ffx-label !text-zinc-500" for="tr-note">Note <span class="font-normal text-zinc-600">(optional)</span></label>
+      <input id="tr-note" type="text" maxlength="300" autocomplete="off" class="ffx-input-dark" placeholder="e.g. sold after Friday close" value="${esc(tr.note ?? '')}" />
+    </div>
+
+    <div class="mt-5">
+      <div id="tr-slide" class="slide-track ${canConfirm ? '' : 'is-disabled'}" aria-label="Slide to confirm transfer">
+        <div id="slide-fill" class="slide-fill"></div>
+        <div class="slide-label">${tr.busy ? 'Recording transfer…' : 'Slide to confirm transfer'}</div>
+        <div id="tr-thumb" class="slide-thumb" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">${icon('chevrons-right', 'w-5 h-5')}</div>
+      </div>
+      <button type="button" data-action="modal-close" class="w-full mt-3 py-3 rounded-full text-xs font-semibold text-zinc-400 hover:text-white hover:bg-white/5 transition">Cancel</button>
+    </div>
+  </div>`, { dark: true });
+}
+
+function receiptModal(S) {
+  const r = S.modalDraft.receipt;
+  if (!r) return '';
+  const v = S.view;
+  const q = r.quote;
+  const ev = r.event;
+  const seller = v.partners.find((x) => x.id === q.sellerId);
+  const buyer = v.partners.find((x) => x.id === q.buyerId);
+  const sName = seller ? seller.name : 'Seller';
+  const bName = buyer ? buyer.name : 'Buyer';
+  const row = (l, r2, cls = '') => `<div class="flex items-start justify-between gap-3 py-2 border-b border-zinc-100 last:border-0"><span class="text-zinc-500">${l}</span><span class="text-right font-semibold tabular ${cls}">${r2}</span></div>`;
+  return shell(`<div class="p-5 sm:p-6">
+    <div class="text-center mb-5">
+      <span class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">${icon('check', 'w-7 h-7')}</span>
+      <h3 class="text-lg font-semibold tracking-tight">Transfer recorded</h3>
+      <p class="text-xs text-zinc-500 mt-1">${esc(sName)} → ${esc(bName)}${ev?.ref ? ` · <b class="tracking-wide text-zinc-700">${esc(ev.ref)}</b>` : ''}</p>
+    </div>
+    <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-4 text-xs">
+      ${row('Share sold', pct(q.percentMicros))}
+      ${row('Share weight moved', bdt(q.movedWeightPaisa))}
+      ${row('Price paid by ' + esc(firstName(bName)), bdt(q.pricePaidPaisa))}
+      ${row('Seller realized result', bdt(q.realizedPaisa, { plus: true }), pnlTone(q.realizedPaisa))}
+      ${row(esc(firstName(sName)) + "'s share now", `${pct(q.sellerPctAfterMicros)}${q.sellerBecomesObserver ? ' · Observer' : ''}`)}
+      ${row(esc(firstName(bName)) + "'s share now", `${pct(q.buyerPctAfterMicros)}${q.buyerBecomesInvestor ? ' · new Investor' : ''}`)}
+    </div>
+    ${q.sellerBecomesObserver ? `<div class="mt-3 rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-[11px] text-amber-900 leading-relaxed">${esc(sName)} sold their whole share and is now an <b>Observer</b> (no share). Their exit and realized result are saved in the ledger.</div>` : ''}
+    ${ev?.at ? `<p class="text-[10px] text-zinc-400 text-center mt-3">${fmtDateTime(ev.at)}${ev.note ? ` · ${esc(ev.note)}` : ''}</p>` : ''}
+    <button type="button" data-action="modal-close" class="w-full mt-5 py-4 rounded-full bg-black text-white font-semibold text-sm hover:bg-zinc-800 active:scale-[0.98] transition">Done</button>
+  </div>`);
+}
+
+function archiveModal(S) {
+  const archives = S.archives;
+  let body;
+  if (!archives || archives === null) {
+    body = `<div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-8 text-center text-sm text-zinc-500">Loading archive…</div>`;
+  } else if (archives.error) {
+    body = `<div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-8 text-center">
+      <p class="text-sm text-rose-600">${esc(archives.error)}</p>
+      <button type="button" data-action="load-archives" class="mt-3 chip-btn bg-black text-white">Try again</button>
+    </div>`;
+  } else if (!Array.isArray(archives.list) || archives.list.length === 0) {
+    body = `<div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-8 text-center">
+      <p class="text-sm font-semibold">No archived chapters yet</p>
+      <p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">When the admin ends a pool and resets, the finished chapter is kept here — every event and the final summary.</p>
+    </div>`;
+  } else {
+    body = `<div class="space-y-3">${archives.list.map((a) => {
+      const d = a.data;
+      const sp = d.summary.pool;
+      return `<div class="rounded-2xl border border-zinc-200 overflow-hidden">
+        <div class="flex items-center gap-3 p-4 bg-zinc-50">
+          <span class="w-10 h-10 rounded-full bg-zinc-900 text-white flex items-center justify-center shrink-0">${icon('archive', 'w-4 h-4')}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-semibold">Chapter ${esc(String(a.chapter))} · ${esc(a.name)}</span>
+            <span class="block text-[11px] text-zinc-500 mt-0.5">Ended ${fmtDate(d.pool.endedAt ?? d.archivedAt)} · archived ${fmtDate(a.archivedAt)} · ${d.events.length} events</span>
+          </span>
+          <span class="text-right shrink-0">
+            <span class="block text-sm font-semibold tabular">${bdt(sp.bdtPaisa)}</span>
+            <span class="block text-[11px] text-zinc-500 tabular">${usd(sp.usdCents)}</span>
+          </span>
+        </div>
+        <div class="p-4">${archiveDetails(a)}</div>
+      </div>`;
+    }).join('')}</div>`;
+  }
+  return shell(`<div class="p-5 sm:p-6">
+    ${head('Archive', 'Finished chapters — every event and the final summary are kept here, nothing is deleted.')}
+    ${body}
+    <button type="button" data-action="modal-close" class="w-full mt-5 py-4 rounded-full bg-black text-white font-semibold text-sm hover:bg-zinc-800 active:scale-[0.98] transition">Done</button>
+  </div>`);
+}
+
+/* ----------------------------- dispatcher ----------------------------- */
+
+function renderModal(S) {
+  switch (S.modal) {
+    case 'lock': return lockModal(S);
+    case 'investor': return investorModal(S);
+    case 'remove-investor': return removeInvestorModal(S);
+    case 'value': return valueModal(S);
+    case 'rate': return rateModal(S);
+    case 'goal': return goalModal(S);
+    case 'partner': return partnerModal(S);
+    case 'end': return endModal(S);
+    case 'reset': return resetModal(S);
+    case 'reset-password': return resetPasswordModal(S);
+    case 'change-password': return changePasswordModal(S);
+    case 'photo': return photoModal(S);
+    case 'transfer': return transferModal(S);
+    case 'receipt': return receiptModal(S);
+    case 'archive': return archiveModal(S);
+    default: return '';
+  }
+}
+
+/* ============================== app.js ============================== */
+/**
+ * FFX frontend — controller: state, routing, rendering, events, modals, transfers, charts.
+ * Plain ES modules, no framework. Every number comes from the Worker API.
+ */
+
+
+/* ----------------------------- state ----------------------------- */
+
+const CURRENCY_KEY = 'ffx.currency';
+const SCREENS = ['screen-splash', 'screen-auth', 'screen-claim', 'screen-setup', 'screen-main'];
+
+const S = {
+  view: null,
+  authOptions: null,
+  authMode: 'login',
+  authError: '',
+  authNotice: '',
+  authBusy: false,
+  bootOffline: false,
+  claimOptions: null,
+  claimError: '',
+  claimBusy: false,
+  offline: false,
+  tab: 'dashboard',
+  currency: readCurrency(),
+  setupDraft: null,
+  setupError: '',
+  setupBusy: false,
+  ledgerSub: 'live',
+  archives: null,
+  archivesLoading: false,
+  archiveOpenId: null,
+  range: 'all',
+  showFriends: true,
+  accounts: null,
+  accountsLoading: false,
+  modal: null,
+  modalDraft: {},
+  modalError: '',
+  modalBusy: false,
+  transfer: null,
+  charts: { value: null, equity: null },
+};
+
+function readCurrency() {
+  try {
+    const c = localStorage.getItem(CURRENCY_KEY);
+    if (c === 'usd' || c === 'bdt' || c === 'both') return c;
+  } catch { /* ignore */ }
+  return 'both';
+}
+
+function saveCurrency() {
+  try { localStorage.setItem(CURRENCY_KEY, S.currency); } catch { /* ignore */ }
+}
+
+/* ----------------------------- tiny DOM helpers ----------------------------- */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+function icons(root = document) {
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    try { window.lucide.createIcons({ root }); } catch { try { window.lucide.createIcons(); } catch { /* ignore */ } }
+  }
+}
+
+function setHtml(el, html) {
+  if (!el) return;
+  el.innerHTML = html;
+  icons(el);
+}
+
+function toast(message, tone = 'info') {
+  const root = $('#toast-root');
+  if (!root) return;
+  const el = document.createElement('div');
+  el.className = `toast ${tone === 'error' ? 'toast-error' : tone === 'ok' ? 'toast-ok' : ''}`;
+  el.textContent = message;
+  root.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity .25s ease';
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 300);
+  }, 3200);
+}
+
+function showScreen(id) {
+  for (const sid of SCREENS) {
+    const el = document.getElementById(sid);
+    if (!el) continue;
+    // The splash sits above every screen and is only removed by hideSplash()
+    // once its minimum display time is over — never hide it from here.
+    if (sid === 'screen-splash') continue;
+    if (sid === id) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  }
+}
+
+// The splash screen is shown for at least 3.5 seconds (counted from its first
+// painted frame), then fades out once the first screen is ready underneath it.
+const SPLASH_MIN_MS = 3500;
+let splashShownAt = null;
+let splashHidden = false;
+let splashTimer = null;
+function markSplashShown() {
+  if (splashShownAt === null) {
+    splashShownAt = performance.now();
+    const el = $('#screen-splash');
+    if (el) el.dataset.shownAt = String(splashShownAt);
+  }
+}
+if (typeof requestAnimationFrame === 'function') requestAnimationFrame(markSplashShown);
+function hideSplash() {
+  if (splashHidden || splashTimer) return;
+  if (splashShownAt === null) {
+    splashShownAt = performance.now();
+    const splashEl = $('#screen-splash');
+    if (splashEl) splashEl.dataset.shownAt = String(splashShownAt);
+  }
+  const wait = Math.max(0, SPLASH_MIN_MS - (performance.now() - splashShownAt));
+  splashTimer = setTimeout(() => {
+    splashTimer = null;
+    splashHidden = true;
+    const el = $('#screen-splash');
+    if (!el) return;
+    el.classList.add('splash-hide');
+    setTimeout(() => el.classList.add('hidden'), 450);
+  }, wait);
+}
+
+/* ----------------------------- API wrapper for in-app actions ----------------------------- */
+
+function markOfflineIfNetwork(err) {
+  if (err instanceof ApiError && err.network) {
+    if (!S.offline) { S.offline = true; render(); }
+    return true;
+  }
+  return false;
+}
+
+async function callApi(method, path, body) {
+  try {
+    const res = await api(method, path, body !== undefined ? { body } : {});
+    if (S.offline) { S.offline = false; }
+    return { ok: true, res };
+  } catch (e) {
+    if (e instanceof ApiError) {
+      if (e.network) {
+        if (!S.offline) { S.offline = true; render(); }
+        return { ok: false, code: 'NETWORK', offline: true, message: "Can't reach the server — try again" };
+      }
+      if (e.status === 401) {
+        handleUnauthorized();
+        return { ok: false, code: 'UNAUTHENTICATED', message: 'Please log in again' };
+      }
+      if (e.code === 'CONFLICT') {
+        await reloadState();
+        return { ok: false, code: 'CONFLICT', message: 'The pool was changed somewhere else — the latest numbers are loaded now. Check and try again.' };
+      }
+      return { ok: false, code: e.code, message: e.message, details: e.details };
+    }
+    return { ok: false, code: 'ERROR', message: 'Something went wrong — try again' };
+  }
+}
+
+async function reloadState() {
+  try {
+    const v = await api('GET', '/api/state');
+    S.offline = false;
+    S.view = v;
+    afterViewChange();
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) { handleUnauthorized(); return; }
+    if (e instanceof ApiError && e.network) {
+      S.offline = true;
+      render();
+      return;
+    }
+    toast(e instanceof ApiError ? e.message : 'Could not refresh', 'error');
+  }
+}
+
+function handleUnauthorized() {
+  rememberToken(null);
+  S.view = null;
+  S.modal = null;
+  S.transfer = null;
+  S.setupDraft = null;
+  S.archives = null;
+  S.accounts = null;
+  S.authMode = 'login';
+  S.authError = '';
+  S.authNotice = 'Your session ended — please log in again.';
+  destroyCharts();
+  bootAuth();
+}
+
+/* ----------------------------- boot & auth ----------------------------- */
+
+async function boot() {
+  const token = currentToken();
+  if (!token) { await bootAuth(); return; }
+  try {
+    const [state, opts] = await Promise.all([
+      api('GET', '/api/state'),
+      api('GET', '/api/auth/options').catch(() => null),
+    ]);
+    S.authOptions = opts;
+    S.offline = false;
+    S.view = state;
+    afterViewChange(true);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) {
+      rememberToken(null);
+      await bootAuth();
+      return;
+    }
+    // Server unreachable or not set up: show the login screen with the reason.
+    S.offline = false;
+    S.bootOffline = !!(e instanceof ApiError && e.network);
+    S.authOptions = null;
+    S.authNotice = !S.bootOffline && e instanceof ApiError ? e.message : '';
+    renderAuth();
+    hideSplash();
+  }
+}
+
+async function bootAuth() {
+  S.view = null;
+  S.bootOffline = false;
+  try {
+    S.authOptions = await api('GET', '/api/auth/options');
+    S.offline = false;
+  } catch (e) {
+    S.authOptions = null;
+    S.bootOffline = !!(e instanceof ApiError && e.network);
+    S.authError = '';
+  }
+  renderAuth();
+  hideSplash();
+}
+
+async function retryBoot() {
+  if (S.view) { await reloadState(); return; }
+  if (currentToken()) {
+    S.bootOffline = false;
+    S.authNotice = '';
+    await boot();
+    return;
+  }
+  await bootAuth();
+  if (S.bootOffline) toast("Still can't reach the server", 'error');
+}
+
+function renderAuth() {
+  if (S.view) { render(); return; }
+  showScreen('screen-auth');
+  setHtml($('#screen-auth'), authScreen({
+    mode: S.authMode,
+    options: S.authOptions,
+    error: S.authError,
+    busy: S.authBusy,
+    offline: S.bootOffline,
+    notice: S.authNotice,
+  }));
+}
+
+async function finishAuthentication(token) {
+  rememberToken(token);
+  const [state, opts] = await Promise.all([
+    api('GET', '/api/state'),
+    api('GET', '/api/auth/options').catch(() => null),
+  ]);
+  S.authBusy = false;
+  S.claimBusy = false;
+  S.authOptions = opts;
+  S.offline = false;
+  S.view = state;
+  S.authError = '';
+  S.authNotice = '';
+  afterViewChange(true);
+}
+
+async function submitLogin(form) {
+  if (S.authBusy) return;
+  const fd = new FormData(form);
+  const username = String(fd.get('username') ?? '').trim();
+  const password = String(fd.get('password') ?? '');
+  if (!username || !password) { S.authError = 'Enter your ID and password'; renderAuth(); return; }
+  S.authBusy = true;
+  S.authError = '';
+  S.authNotice = '';
+  renderAuth();
+  try {
+    const res = await api('POST', '/api/auth/login', { body: { username, password } });
+    await finishAuthentication(res.token);
+  } catch (e) {
+    S.authBusy = false;
+    S.authError = e instanceof ApiError ? (e.network ? "Can't reach the server — try again" : e.message) : 'Something went wrong — try again';
+    renderAuth();
+  }
+}
+
+async function submitSignup(form) {
+  if (S.authBusy) return;
+  const fd = new FormData(form);
+  const partnerId = String(fd.get('partnerId') ?? '');
+  const username = String(fd.get('username') ?? '').trim();
+  const password = String(fd.get('password') ?? '');
+  const sotp = String(fd.get('sotp') ?? '').trim();
+  if (!partnerId) { S.authError = 'Choose your name from the list'; renderAuth(); return; }
+  if (!username) { S.authError = 'Choose an ID'; renderAuth(); return; }
+  if (password.length < 8) { S.authError = 'Password must be at least 8 characters'; renderAuth(); return; }
+  if (!sotp) { S.authError = 'Enter the invite code (SOTP) from the admin'; renderAuth(); return; }
+  S.authBusy = true;
+  S.authError = '';
+  S.authNotice = '';
+  renderAuth();
+  try {
+    const res = await api('POST', '/api/auth/signup', { body: { partnerId, username, password, sotp } });
+    await finishAuthentication(res.token);
+  } catch (e) {
+    S.authBusy = false;
+    S.authError = e instanceof ApiError ? (e.network ? "Can't reach the server — try again" : e.message) : 'Something went wrong — try again';
+    renderAuth();
+  }
+}
+
+async function refreshAuthOptions() {
+  try {
+    S.authOptions = await api('GET', '/api/auth/options');
+    S.bootOffline = false;
+  } catch (e) {
+    if (e instanceof ApiError && e.network) S.bootOffline = true;
+  }
+  renderAuth();
+}
+
+async function refreshClaimScreen() {
+  S.claimError = '';
+  try {
+    const [opts, v] = await Promise.all([api('GET', '/api/auth/options'), api('GET', '/api/state')]);
+    S.claimOptions = opts;
+    S.authOptions = opts;
+    S.view = v;
+    S.offline = false;
+    afterViewChange();
+  } catch (e) {
+    if (e instanceof ApiError && e.network) { S.offline = true; render(); }
+    else if (e instanceof ApiError && e.status === 401) handleUnauthorized();
+    else { toast(e instanceof ApiError ? e.message : 'Could not refresh', 'error'); }
+  }
+}
+
+async function submitClaim(form) {
+  if (S.claimBusy) return;
+  const fd = new FormData(form);
+  const partnerId = String(fd.get('partnerId') ?? '');
+  const sotp = String(fd.get('sotp') ?? '').trim();
+  if (!partnerId) { S.claimError = 'Choose your name from the list'; render(); return; }
+  if (!sotp) { S.claimError = 'Enter the invite code (SOTP) from the admin'; render(); return; }
+  S.claimBusy = true;
+  S.claimError = '';
+  render();
+  try {
+    await api('POST', '/api/auth/claim', { body: { partnerId, sotp } });
+    S.claimBusy = false;
+    await reloadState();
+  } catch (e) {
+    S.claimBusy = false;
+    if (e instanceof ApiError && e.network) S.offline = true;
+    S.claimError = e instanceof ApiError ? (e.network ? "Can't reach the server — try again" : e.message) : 'Something went wrong — try again';
+    render();
+  }
+}
+
+async function doLogout() {
+  try { await api('POST', '/api/auth/logout'); } catch { /* session may already be gone */ }
+  rememberToken(null);
+  destroyCharts();
+  S.view = null;
+  S.modal = null;
+  S.modalDraft = {};
+  S.transfer = null;
+  S.setupDraft = null;
+  S.setupError = '';
+  S.archives = null;
+  S.account = null;
+  S.accounts = null;
+  S.claimOptions = null;
+  S.claimError = '';
+  S.ledgerSub = 'live';
+  S.tab = 'dashboard';
+  S.offline = false;
+  S.pending = null;
+  S.authBusy = false;
+  S.claimBusy = false;
+  S.authMode = 'login';
+  S.authError = '';
+  S.authNotice = 'Locked out. Log in again anytime.';
+  await bootAuth();
+}
+
+function ensureClaimOptions() {
+  if (S.claimOptions || S.claimBusy) return;
+  if (S.authOptions) { S.claimOptions = S.authOptions; return; }
+  api('GET', '/api/auth/options').then((opts) => {
+    S.claimOptions = opts;
+    if (S.view && S.view.user.role !== 'admin' && S.view.user.partnerId === null) render();
+  }).catch(() => { /* handled on refresh */ });
+}
+
+/* ----------------------------- tabs & navigation ----------------------------- */
+
+function tabsFor(role) {
+  const t = [{ id: 'dashboard', label: 'Dashboard', short: 'Home', icon: 'layout-dashboard' }];
+  if (role === 'admin' || role === 'investor') t.push({ id: 'ledger', label: 'Share ledger', short: 'Ledger', icon: 'book-open' });
+  t.push({ id: 'analytics', label: 'Analytics', short: 'Charts', icon: 'chart-line' });
+  if (role === 'admin') t.push({ id: 'admin', label: 'Pool admin', short: 'Admin', icon: 'shield-check' });
+  return t;
+}
+
+function ensureTab() {
+  const v = S.view;
+  if (!v) return;
+  const tabs = tabsFor(v.user.role);
+  if (!tabs.some((t) => t.id === S.tab)) S.tab = 'dashboard';
+}
+
+function isMainScreen() {
+  const v = S.view;
+  if (!v) return false;
+  if (v.user.role !== 'admin' && v.user.partnerId === null) return false;
+  return v.pool.status !== 'setup';
+}
+
+function maybeLoadTabData() {
+  if (!isMainScreen()) return;
+  const v = S.view;
+  if (S.tab === 'ledger' && S.ledgerSub === 'archive' && v.canSeeLedger) {
+    if (S.archives === null) loadArchives();
+  }
+  if (S.tab === 'admin' && v.isAdmin) {
+    if (S.accounts === null) loadAccounts();
+  }
+}
+
+async function loadArchives() {
+  if (S.archivesLoading) return;
+  const v = S.view;
+  if (!v || !v.canSeeLedger) return;
+  S.archivesLoading = true;
+  S.archives = null;
+  refreshArchiveViews();
+  try {
+    const res = await api('GET', '/api/archive');
+    S.archives = { list: res.archives ?? [] };
+  } catch (e) {
+    if (e instanceof ApiError && e.network) { S.offline = true; S.archives = { error: "Can't reach the server — try again", list: [] }; }
+    else if (e instanceof ApiError && e.status === 401) { S.archivesLoading = false; handleUnauthorized(); return; }
+    else S.archives = { error: e instanceof ApiError ? e.message : 'Could not load the archive', list: [] };
+  }
+  S.archivesLoading = false;
+  refreshArchiveViews();
+}
+
+/** Redraw whichever surface shows the archive: ledger sub-tab, Setup (count chip), or the archive modal. */
+function refreshArchiveViews() {
+  const v = S.view;
+  if (!v) return;
+  if (isMainScreen() && S.tab === 'ledger' && S.ledgerSub === 'archive' && v.canSeeLedger) renderMain();
+  else if (v.pool.status === 'setup' && v.isAdmin) renderSetup();
+  if (S.modal === 'archive') renderModalOnly();
+}
+
+async function loadAccounts() {
+  if (S.accountsLoading) return;
+  const v = S.view;
+  if (!v || !v.isAdmin) return;
+  S.accountsLoading = true;
+  try {
+    const res = await api('GET', '/api/accounts');
+    S.accounts = { partners: res.partners ?? [], orphans: res.orphans ?? [] };
+    S.offline = false;
+  } catch (e) {
+    if (e instanceof ApiError && e.network) { S.offline = true; S.accounts = { error: "Can't reach the server — try again" }; }
+    else if (e instanceof ApiError && e.status === 401) { S.accountsLoading = false; handleUnauthorized(); return; }
+    else S.accounts = { error: e instanceof ApiError ? e.message : 'Could not load accounts' };
+  }
+  S.accountsLoading = false;
+  if (S.view && S.view.isAdmin && S.tab === 'admin') renderMain();
+}
+
+/* ----------------------------- rendering ----------------------------- */
+
+function draftFromView(v) {
+  const p = v.pool;
+  const trim = (s) => s.replace(/\.00$/, '');
+  return {
+    nameText: p.name ?? '',
+    rateText: p.rateMicros > 0 ? plainRate(p.rateMicros) : '',
+    startText: p.startUsdCents > 0 ? trim(plainUsd(p.startUsdCents)) : '',
+    goalText: p.goalBdtPaisa > 0 ? trim(plainTaka(p.goalBdtPaisa)) : '',
+  };
+}
+
+function modalStillValid() {
+  const v = S.view;
+  const m = S.modal;
+  if (!v || !m) return false;
+  const setup = v.pool.status === 'setup';
+  const active = v.pool.status === 'active';
+  const admin = v.isAdmin;
+  const adminModals = ['lock', 'investor', 'remove-investor', 'value', 'rate', 'goal', 'partner', 'end', 'reset', 'reset-password', 'transfer'];
+  if (adminModals.includes(m) && !admin) return false;
+  if ((m === 'lock' || m === 'investor' || m === 'remove-investor') && !setup) return false;
+  if (['value', 'rate', 'goal', 'partner', 'end', 'transfer'].includes(m) && !active) return false;
+  if (m === 'reset' && v.pool.status !== 'ended') return false;
+  if (m === 'archive' && !admin) return false;
+  if (m === 'photo' && !admin && v.user.partnerId !== S.modalDraft?.partnerId) return false;
+  return true;
+}
+
+function afterViewChange(first = false) {
+  const v = S.view;
+  if (!v || typeof v !== 'object' || !v.pool) return;
+  ensureTab();
+  if (v.pool.status === 'setup' && v.isAdmin) {
+    // Keep what the admin is typing: the draft is only (re)filled from the
+    // view on a fresh entry into Setup (first load, login, reset).
+    if (first || !S.setupDraft) S.setupDraft = draftFromView(v);
+  } else {
+    S.setupDraft = null;
+    S.setupError = '';
+  }
+  S.claimOptions = null;
+  if (v.user.role !== 'admin' && v.user.partnerId === null) ensureClaimOptions();
+  if (S.modal && !modalStillValid()) closeModal(true);
+  destroyCharts();
+  render();
+  maybeLoadTabData();
+  // First real screen is on display — let the splash finish its minimum time and fade out.
+  hideSplash();
+  // The Setup screen shows an "Archive (N)" chip when past chapters exist.
+  if (v.pool.status === 'setup' && v.isAdmin && S.archives === null && !S.archivesLoading) loadArchives();
+}
+
+function applyView(view, opts = {}) {
+  S.view = view;
+  S.offline = false;
+  afterViewChange(!!opts.resetSetupDraft);
+}
+
+function setHtmlCached(el, html) {
+  if (!el) return;
+  if (el.__ffxHtml === html) return;
+  el.__ffxHtml = html;
+  el.innerHTML = html;
+  icons(el);
+}
+
+function render() {
+  const v = S.view;
+  if (!v) { renderAuth(); return; }
+  if (v.user.role !== 'admin' && v.user.partnerId === null) {
+    showScreen('screen-claim');
+    if (!S.claimOptions) ensureClaimOptions();
+    destroyCharts();
+    setHtmlCached($('#screen-claim'), claimScreen({
+      user: v.user, options: S.claimOptions, error: S.claimError, busy: S.claimBusy, offline: S.offline,
+    }));
+    renderModalOnly();
+    return;
+  }
+  if (v.pool.status === 'setup') {
+    showScreen('screen-setup');
+    destroyCharts();
+    if (v.isAdmin) {
+      if (!S.setupDraft) S.setupDraft = draftFromView(v);
+      renderSetup();
+    } else {
+      setHtmlCached($('#screen-setup'), waitingScreen({ view: v }));
+    }
+    renderModalOnly();
+    return;
+  }
+  showScreen('screen-main');
+  renderMain();
+  renderModalOnly();
+}
+
+function setupFieldFocused() {
+  const a = document.activeElement;
+  return !!(a && a.matches && a.matches('[data-setup-field]'));
+}
+
+function renderSetup() {
+  const v = S.view;
+  if (!v || !S.setupDraft) return;
+  // Don't yank the page out from under the admin while they are typing in a
+  // setup field — redraw as soon as they leave it.
+  if (setupFieldFocused()) { S.setupNeedsRender = true; return; }
+  S.setupNeedsRender = false;
+  const archiveCount = S.archives && Array.isArray(S.archives.list) ? S.archives.list.length : 0;
+  setHtml($('#screen-setup'), setupScreen({
+    view: v, draft: S.setupDraft, error: S.setupError, busy: S.setupBusy, offline: S.offline, archiveCount,
+  }));
+}
+
+function renderMain() {
+  const v = S.view;
+  const el = $('#screen-main');
+  if (!el) return;
+  const tabs = tabsFor(v.user.role);
+  let viewHtml = '';
+  if (S.tab === 'ledger') viewHtml = ledgerTab(v, { ledgerSub: S.ledgerSub, archives: S.archives, archiveOpenId: S.archiveOpenId });
+  else if (S.tab === 'analytics') viewHtml = analyticsTab(v, { range: S.range, showFriends: S.showFriends });
+  else if (S.tab === 'admin') viewHtml = adminTab(v, { accounts: S.accounts });
+  else viewHtml = dashboardTab(v, { currency: S.currency });
+
+  destroyCharts();
+  el.innerHTML = `<div class="md:flex min-h-screen bg-[#f6f6f6]">
+    ${sidebar({ view: v, tabs, tab: S.tab })}
+    <div class="flex-1 min-w-0 flex flex-col">
+      ${offlineBanner(S.offline)}
+      <main id="view-root" class="flex-1 pb-28 md:pb-10">${viewHtml}</main>
+    </div>
+    ${dock({ tabs, tab: S.tab })}
+  </div>`;
+  icons(el);
+  drawCharts();
+}
+
+/* ----------------------------- modals: open / close / render ----------------------------- */
+
+function openModal(name, draft = {}) {
+  S.modal = name;
+  S.modalDraft = draft || {};
+  S.modalError = '';
+  S.modalBusy = false;
+  renderModalOnly();
+}
+
+function closeModal(force = false) {
+  if (!S.modal) return;
+  if (!force) {
+    if (S.modalBusy) return;
+    if (S.modal === 'transfer' && S.transfer && S.transfer.busy) return;
+  }
+  S.modal = null;
+  S.modalDraft = {};
+  S.modalError = '';
+  S.modalBusy = false;
+  S.transfer = null;
+  if (slideState) { slideState = null; }
+  renderModalOnly();
+}
+
+function renderModalOnly() {
+  const root = $('#modal-root');
+  if (!root) return;
+  if (!S.modal) { root.innerHTML = ''; root.dataset.modalKey = ''; return; }
+  const prevKey = root.dataset.modalKey || '';
+  const prevCard = root.querySelector('.modal-card');
+  const prevTop = prevCard ? prevCard.scrollTop : 0;
+  root.innerHTML = renderModal(S);
+  icons(root);
+  // Keep the sheet where it was when its content is refreshed (e.g. a quote
+  // arriving after a keypad tap); a brand-new modal starts at the top.
+  if (prevKey === S.modal) {
+    const card = root.querySelector('.modal-card');
+    if (card && prevTop > 0) card.scrollTop = prevTop;
+  }
+  root.dataset.modalKey = S.modal;
+  afterModalRender();
+}
+
+function afterModalRender() {
+  const root = $('#modal-root');
+  if (!root || !S.modal) return;
+
+  if (S.modal === 'transfer') {
+    bindSlide();
+    const tr = S.transfer;
+    if (tr && tr.focusPrice) {
+      tr.focusPrice = false;
+      const el = $('#tr-price', root);
+      if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch { /* ignore */ } }
+    }
+    return;
+  }
+
+  if (S.modal === 'value') {
+    const input = $('#md-value', root);
+    const preview = $('#md-value-preview', root);
+    if (input && preview) {
+      const update = () => {
+        const isBdt = S.modalDraft.mode === 'bdt';
+        const raw = input.value.trim();
+        if (!raw) { preview.textContent = isBdt ? '≈ — in $ at the current rate' : '≈ — in ৳ at the current rate'; return; }
+        try {
+          const p = S.view.pool;
+          if (isBdt) {
+            const paisa = takaToPaisa(raw);
+            const cents = p.rateMicros > 0 ? Math.round((paisa * 1e6) / p.rateMicros) : 0;
+            preview.textContent = `≈ ${usd(cents)} at the current rate (৳${plainRate(p.rateMicros)} per $1)`;
+          } else {
+            const cents = usdToCents(raw);
+            const paisa = Math.round((cents * p.rateMicros) / 1e6);
+            preview.textContent = `≈ ${bdt(paisa)} at the current rate (৳${plainRate(p.rateMicros)} per $1)`;
+          }
+        } catch (err) {
+          preview.textContent = err.message || 'Enter a valid number';
+        }
+      };
+      input.addEventListener('input', update);
+      update();
+    }
+  }
+
+  if (S.modal === 'photo') {
+    const file = $('#md-photo-file', root);
+    if (file) file.addEventListener('change', () => onPhotoPicked(file));
+  }
+
+  const auto = root.querySelector('[autofocus]');
+  if (auto) {
+    try {
+      auto.focus();
+      if (auto.setSelectionRange && auto.value) auto.setSelectionRange(auto.value.length, auto.value.length);
+    } catch { /* ignore */ }
+  }
+}
+
+/* ----------------------------- modal submit ----------------------------- */
+
+function modalFail(message) {
+  S.modalError = message;
+  S.modalBusy = false;
+  renderModalOnly();
+}
+
+async function modalCall(method, path, body, onSuccess, okMessage) {
+  S.modalError = '';
+  S.modalBusy = true;
+  renderModalOnly();
+  const r = await callApi(method, path, body);
+  S.modalBusy = false;
+  if (!r.ok) {
+    if (r.code === 'UNAUTHENTICATED') return;
+    modalFail(r.message);
+    return;
+  }
+  onSuccess(r.res);
+  // Any successful modal action dismisses the modal (views like Lock/End/Reset
+  // already invalidate it inside applyView; the others are closed right here).
+  if (S.modal) closeModal(true);
+  if (okMessage) toast(okMessage, 'ok');
+}
+
+async function submitModal(form) {
+  if (S.modalBusy) return;
+  const v = S.view;
+  if (!v) return;
+  const modal = S.modal;
+  const fd = new FormData(form);
+  const noteRaw = fd.get('note');
+  const note = noteRaw === null ? null : String(noteRaw).trim();
+  const expectedVersion = v.version;
+
+  if (modal === 'lock') {
+    await modalCall('POST', '/api/setup/lock', { note, expectedVersion }, (res) => applyView(res.view), 'Pool locked — it is now active');
+    return;
+  }
+
+  if (modal === 'investor') {
+    const d = S.modalDraft;
+    const name = String(fd.get('name') ?? '').trim();
+    const amountText = String(fd.get('amount') ?? '').trim();
+    if (!name) { modalFail("Enter the friend's name"); return; }
+    let amountPaisa;
+    try {
+      amountPaisa = takaToPaisa(amountText);
+      if (amountPaisa <= 0) { modalFail('Enter an invested amount greater than ৳0'); return; }
+    } catch (e) { modalFail(e.message || 'Enter a valid amount in ৳'); return; }
+    d.name = name;
+    d.amountText = amountText;
+    if (d.id) {
+      await modalCall('POST', `/api/setup/investors/${encodeURIComponent(d.id)}/update`, { name, amountPaisa, expectedVersion }, (res) => applyView(res.view), 'Investor updated');
+    } else {
+      await modalCall('POST', '/api/setup/investors', { name, amountPaisa, expectedVersion }, (res) => applyView(res.view), 'Investor added');
+    }
+    return;
+  }
+
+  if (modal === 'remove-investor') {
+    const id = S.modalDraft.id;
+    await modalCall('POST', `/api/setup/investors/${encodeURIComponent(id)}/remove`, { expectedVersion }, (res) => applyView(res.view), 'Investor removed');
+    return;
+  }
+
+  if (modal === 'value') {
+    const d = S.modalDraft;
+    const raw = String(fd.get('value') ?? '').trim();
+    let body;
+    try {
+      if (d.mode === 'bdt') {
+        const bdtPaisa = takaToPaisa(raw);
+        if (bdtPaisa <= 0) { modalFail('Enter the pool value (greater than ৳0)'); return; }
+        body = { bdtPaisa, note, expectedVersion };
+      } else {
+        const usdCents = usdToCents(raw);
+        if (usdCents <= 0) { modalFail('Enter the pool value (greater than $0)'); return; }
+        body = { usdCents, note, expectedVersion };
+      }
+    } catch (e) { modalFail(e.message || 'Enter a valid value'); return; }
+    d.valueText = raw;
+    d.note = note ?? '';
+    await modalCall('POST', '/api/pool/valuation', body, (res) => applyView(res.view), 'New pool value saved');
+    return;
+  }
+
+  if (modal === 'rate') {
+    const raw = String(fd.get('rate') ?? '').trim();
+    let rateMicros;
+    try {
+      rateMicros = rateToMicros(raw);
+      if (rateMicros <= 0) { modalFail('Enter a rate greater than 0'); return; }
+    } catch (e) { modalFail(e.message || 'Enter a valid rate'); return; }
+    S.modalDraft.rateText = raw;
+    S.modalDraft.note = note ?? '';
+    await modalCall('POST', '/api/pool/rate', { rateMicros, note, expectedVersion }, (res) => applyView(res.view), 'New rate saved');
+    return;
+  }
+
+  if (modal === 'goal') {
+    const raw = String(fd.get('goal') ?? '').trim();
+    let goalBdtPaisa;
+    try {
+      goalBdtPaisa = takaToPaisa(raw);
+      if (goalBdtPaisa <= 0) { modalFail('Enter a goal greater than ৳0'); return; }
+    } catch (e) { modalFail(e.message || 'Enter a valid goal in ৳'); return; }
+    S.modalDraft.goalText = raw;
+    S.modalDraft.note = note ?? '';
+    await modalCall('POST', '/api/pool/goal', { goalBdtPaisa, note, expectedVersion }, (res) => applyView(res.view), 'New goal saved');
+    return;
+  }
+
+  if (modal === 'partner') {
+    const name = String(fd.get('name') ?? '').trim();
+    if (!name) { modalFail("Enter the friend's name"); return; }
+    S.modalDraft.name = name;
+    S.modalDraft.note = note ?? '';
+    await modalCall('POST', '/api/partners', { name, note, expectedVersion }, (res) => {
+      S.accounts = null;
+      applyView(res.view);
+      maybeLoadTabData();
+    }, 'Partner added as an Observer');
+    return;
+  }
+
+  if (modal === 'end') {
+    await modalCall('POST', '/api/pool/end', { note, expectedVersion }, (res) => applyView(res.view), 'Pool ended — every number is final and read-only');
+    return;
+  }
+
+  if (modal === 'reset') {
+    await modalCall('POST', '/api/pool/reset', { expectedVersion }, (res) => {
+      S.archives = null;
+      S.accounts = null;
+      S.ledgerSub = 'live';
+      S.archiveOpenId = null;
+      S.tab = 'dashboard';
+      S.setupDraft = null;
+      applyView(res.view, { resetSetupDraft: true });
+    }, 'New chapter started — the old chapter is kept in the Archive');
+    return;
+  }
+
+  if (modal === 'reset-password') {
+    const d = S.modalDraft;
+    const password = String(fd.get('password') ?? '');
+    if (password.length < 8) { modalFail('Password must be at least 8 characters'); return; }
+    if (password.length > 128) { modalFail('Password is too long (max 128 characters)'); return; }
+    S.modalBusy = true;
+    S.modalError = '';
+    renderModalOnly();
+    const r = await callApi('POST', '/api/accounts/reset-password', { partnerId: d.partnerId, newPassword: password });
+    S.modalBusy = false;
+    if (!r.ok) { if (r.code !== 'UNAUTHENTICATED') modalFail(r.message); return; }
+    closeModal(true);
+    toast(`New password set for ${r.res.username}`, 'ok');
+    return;
+  }
+
+  if (modal === 'change-password') {
+    const currentPassword = String(fd.get('current') ?? '');
+    const newPassword = String(fd.get('new') ?? '');
+    const confirm = String(fd.get('confirm') ?? '');
+    if (!currentPassword) { modalFail('Enter your current password'); return; }
+    if (newPassword.length < 8) { modalFail('New password must be at least 8 characters'); return; }
+    if (newPassword.length > 128) { modalFail('New password is too long (max 128 characters)'); return; }
+    if (newPassword !== confirm) { modalFail("The new passwords don't match"); return; }
+    if (newPassword === currentPassword) { modalFail('Choose a new password different from your current one'); return; }
+    await modalCall('POST', '/api/auth/change-password', { currentPassword, newPassword }, () => {}, 'Password changed');
+    return;
+  }
+}
+
+/* ----------------------------- setup: auto-save fields ----------------------------- */
+
+function readSetupDraftFromDom() {
+  const d = S.setupDraft;
+  if (!d) return false;
+  const map = { name: 'nameText', rate: 'rateText', start: 'startText', goal: 'goalText' };
+  let changed = false;
+  for (const el of $$('[data-setup-field]')) {
+    const key = map[el.dataset.setupField];
+    if (key && d[key] !== el.value) { d[key] = el.value; changed = true; }
+  }
+  return changed;
+}
+
+function setupPatchFromDraft() {
+  const d = S.setupDraft;
+  const patch = {};
+  const name = String(d.nameText || '').trim();
+  patch.name = name || 'FFX Pool';
+  if (String(d.rateText || '').trim() !== '') {
+    const r = rateToMicros(d.rateText);
+    if (r <= 0) throw new Error('The rate must be greater than 0');
+    patch.bdtRateMicros = r;
+  }
+  if (String(d.startText || '').trim() !== '') {
+    patch.startUsdCents = usdToCents(d.startText);
+  }
+  if (String(d.goalText || '').trim() !== '') {
+    const g = takaToPaisa(d.goalText);
+    if (g <= 0) throw new Error('The goal must be greater than ৳0');
+    patch.goalBdtPaisa = g;
+  }
+  return patch;
+}
+
+async function saveSetupFields() {
+  const v = S.view;
+  if (!v || !v.isAdmin || v.pool.status !== 'setup' || !S.setupDraft) return false;
+  if (S.setupSavePromise) { try { await S.setupSavePromise; } catch { /* ignore */ } }
+  if (!S.view || S.view.pool.status !== 'setup' || !S.view.isAdmin) return false;
+  if (!readSetupDraftFromDom()) return true;
+  let patch;
+  try {
+    patch = setupPatchFromDraft();
+  } catch (e) {
+    S.setupError = e.message || 'Enter a valid number';
+    renderSetup();
+    return false;
+  }
+  S.setupError = '';
+  S.setupBusy = true;
+  const run = (async () => {
+    const r = await callApi('POST', '/api/setup/config', { ...patch, expectedVersion: S.view && S.view.version });
+    S.setupBusy = false;
+    if (r.ok) {
+      applyView(r.res.view);
+      return true;
+    }
+    if (r.code === 'UNAUTHENTICATED') return false;
+    S.setupError = r.message;
+    if (S.view && S.view.pool.status === 'setup' && S.view.isAdmin) renderSetup();
+    return false;
+  })();
+  S.setupSavePromise = run;
+  const ok = await run;
+  if (S.setupSavePromise === run) S.setupSavePromise = null;
+  return ok;
+}
+
+/* ----------------------------- click actions ----------------------------- */
+
+async function handleAction(action, el, e) {
+  const v = S.view;
+
+  switch (action) {
+    case 'toggle-password': {
+      const t = document.getElementById(el.dataset.target || '');
+      if (!t) return;
+      const show = t.type === 'password';
+      t.type = show ? 'text' : 'password';
+      el.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      el.innerHTML = icon(show ? 'eye-off' : 'eye', 'w-4 h-4');
+      icons(el);
+      return;
+    }
+    case 'auth-mode': {
+      S.authMode = el.dataset.mode === 'signup' ? 'signup' : 'login';
+      S.authError = '';
+      renderAuth();
+      return;
+    }
+    case 'auth-refresh': refreshAuthOptions(); return;
+    case 'boot-retry': retryBoot(); return;
+    case 'refresh': if (S.view) reloadState(); else retryBoot(); return;
+    case 'forgot': {
+      S.authError = '';
+      S.authNotice = 'Forgot your password? Ask the admin — they can set a new one for you from Pool admin → Accounts & access.';
+      renderAuth();
+      return;
+    }
+    case 'claim-refresh': refreshClaimScreen(); return;
+    case 'logout': doLogout(); return;
+    case 'change-password': {
+      if (!v || !v.user) return;
+      openModal('change-password', {});
+      return;
+    }
+    case 'modal-close': closeModal(); return;
+    case 'modal-backdrop': if (e.target === el) closeModal(); return;
+
+    case 'tab': {
+      const next = el.dataset.tab;
+      if (!next || !v) return;
+      S.tab = next;
+      if (next === 'ledger') {
+        S.ledgerSub = el.dataset.sub === 'archive' ? 'archive' : (el.dataset.sub === 'live' ? 'live' : (S.ledgerSub || 'live'));
+        S.archiveOpenId = null;
+      }
+      ensureTab();
+      renderMain();
+      maybeLoadTabData();
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { window.scrollTo(0, 0); }
+      return;
+    }
+
+    case 'cycle-currency': {
+      const order = ['both', 'usd', 'bdt'];
+      S.currency = order[(order.indexOf(S.currency) + 1) % order.length];
+      saveCurrency();
+      if (S.view && isMainScreen()) renderMain();
+      return;
+    }
+
+    case 'ledger-sub': {
+      S.ledgerSub = el.dataset.sub === 'archive' ? 'archive' : 'live';
+      S.archiveOpenId = null;
+      renderMain();
+      maybeLoadTabData();
+      return;
+    }
+    case 'load-archives': S.archives = null; loadArchives(); return;
+    case 'open-archive': {
+      if (!v || !v.isAdmin) return;
+      openModal('archive', {});
+      if (!S.archives || S.archives.error) loadArchives();
+      return;
+    }
+    case 'toggle-archive': {
+      if (!S.archives || !Array.isArray(S.archives.list)) return;
+      const id = el.dataset.id;
+      S.archiveOpenId = S.archiveOpenId === id ? null : id;
+      renderMain();
+      return;
+    }
+    case 'load-accounts': S.accounts = null; loadAccounts(); return;
+    case 'chart-range': {
+      S.range = el.dataset.range === '7d' || el.dataset.range === '30d' ? el.dataset.range : 'all';
+      renderMain();
+      return;
+    }
+    case 'toggle-friends': S.showFriends = !S.showFriends; renderMain(); return;
+    case 'download-backup': downloadBackup(); return;
+    case 'download-csv': downloadCsv(); return;
+    case 'download-archive': downloadArchive(el.dataset.id); return;
+
+    case 'change-photo': {
+      if (!v) return;
+      let pid = el.dataset.partner || (v.user.role !== 'admin' ? v.user.partnerId : null);
+      if (!pid) return;
+      const p = v.partners.find((x) => x.id === pid);
+      if (!p) { toast('This friend is not in the current chapter', 'error'); return; }
+      openModal('photo', { partnerId: pid, name: p.name });
+      return;
+    }
+    case 'photo-remove': removePhoto(); return;
+
+    case 'investor-add': {
+      if (!v || !v.isAdmin) return;
+      openModal('investor', { id: null, name: '', amountText: '' });
+      return;
+    }
+    case 'investor-edit': {
+      const p = (v?.partners ?? []).find((x) => x.id === el.dataset.id);
+      if (!p) return;
+      openModal('investor', {
+        id: p.id, name: p.name, amountText: String(plainTaka(p.draftedInvestedPaisa ?? 0)).replace(/\.00$/, ''),
+      });
+      return;
+    }
+    case 'investor-remove': {
+      const p = (v?.partners ?? []).find((x) => x.id === el.dataset.id);
+      if (!p) return;
+      openModal('remove-investor', { id: p.id, name: p.name, amountPaisa: p.draftedInvestedPaisa ?? 0 });
+      return;
+    }
+    case 'reset-password': {
+      if (!v || !v.isAdmin) return;
+      openModal('reset-password', {
+        partnerId: el.dataset.partner, username: el.dataset.username, name: el.dataset.name,
+      });
+      return;
+    }
+
+    case 'open-modal': {
+      const m = el.dataset.modal;
+      if (!v || !v.isAdmin) return;
+      if (m === 'lock') {
+        if (v.pool.status !== 'setup') return;
+        const ok = await saveSetupFields();
+        if (!ok || !S.view || S.view.pool.status !== 'setup') return;
+        openModal('lock', { note: '' });
+        return;
+      }
+      if (m === 'value') { openModal('value', { mode: 'usd', valueText: '', note: '' }); return; }
+      if (m === 'rate') { openModal('rate', { rateText: '', note: '' }); return; }
+      if (m === 'goal') { openModal('goal', { goalText: '', note: '' }); return; }
+      if (m === 'partner') { openModal('partner', { name: '', note: '' }); return; }
+      if (m === 'end') { openModal('end', { note: '' }); return; }
+      if (m === 'reset') { openModal('reset', {}); return; }
+      return;
+    }
+    case 'md-value-mode': {
+      if (S.modal !== 'value') return;
+      const mode = el.dataset.mode === 'bdt' ? 'bdt' : 'usd';
+      if (S.modalDraft.mode === mode) return;
+      S.modalDraft.mode = mode;
+      S.modalDraft.valueText = '';
+      S.modalError = '';
+      renderModalOnly();
+      return;
+    }
+
+    case 'open-transfer': openTransfer(); return;
+    case 'tr-pick': trPick(el.dataset.role, el.dataset.id); return;
+    case 'tr-mode': trMode(el.dataset.mode); return;
+    case 'tr-whole': trWhole(); return;
+    case 'tr-key': trKey(el.dataset.key); return;
+    case 'tr-price-reset': trPriceReset(); return;
+
+    default:
+      return;
+  }
+}
+
+function onDocumentClick(e) {
+  const el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+  if (!el) return;
+  if (el.tagName === 'BUTTON' && el.disabled) return;
+  if (el.getAttribute('aria-disabled') === 'true') return;
+  Promise.resolve(handleAction(el.dataset.action, el, e)).catch((err) => {
+    console.error('FFX action failed:', err);
+    toast('Something went wrong — try again', 'error');
+  });
+}
+
+function onDocumentSubmit(e) {
+  const form = e.target && e.target.closest ? e.target.closest('[data-form]') : null;
+  if (!form) return;
+  e.preventDefault();
+  const kind = form.dataset.form;
+  if (kind === 'login') submitLogin(form);
+  else if (kind === 'signup') submitSignup(form);
+  else if (kind === 'claim') submitClaim(form);
+  else if (kind === 'modal') submitModal(form);
+}
+
+function onDocumentInput(e) {
+  const t = e.target;
+  if (!t || !t.id) return;
+  if (S.modal !== 'transfer' || !S.transfer) return;
+  if (t.id === 'tr-price') S.transfer.priceInput = t.value;
+  else if (t.id === 'tr-note') S.transfer.note = t.value;
+}
+
+function onDocumentChange(e) {
+  const t = e.target;
+  if (!t) return;
+  if (t.matches && t.matches('[data-setup-field]')) {
+    if (S.view && S.view.isAdmin && S.view.pool.status === 'setup') saveSetupFields();
+    return;
+  }
+  if (t.id === 'tr-price' && S.modal === 'transfer' && S.transfer) {
+    S.transfer.priceInput = t.value;
+    requestQuote();
+  }
+}
+
+function onDocumentKeydown(e) {
+  if (e.key === 'Escape' && S.modal) {
+    e.preventDefault();
+    closeModal();
+    return;
+  }
+  const t = e.target;
+  if (S.modal === 'transfer' && t && t.id === 'tr-price' && e.key === 'Enter') {
+    e.preventDefault();
+    S.transfer.priceInput = t.value;
+    requestQuote();
+  }
+}
+
+/* ----------------------------- transfer: state & quote ----------------------------- */
+
+let slideState = null;
+
+function newTransferState() {
+  const v = S.view;
+  const firstHolder = v.holders[0];
+  return {
+    sellerId: firstHolder ? firstHolder.id : null,
+    buyerId: null,
+    mode: 'percent',
+    input: '',
+    whole: false,
+    priceInput: '',
+    note: '',
+    quote: null,
+    quoteError: '',
+    quoteLoading: false,
+    busy: false,
+    error: '',
+    seq: 0,
+    focusPrice: false,
+  };
+}
+
+function openTransfer() {
+  const v = S.view;
+  if (!v || !v.isAdmin || v.pool.status !== 'active') return;
+  S.transfer = newTransferState();
+  S.modal = 'transfer';
+  S.modalDraft = {};
+  S.modalError = '';
+  S.modalBusy = false;
+  slideState = null;
+  renderModalOnly();
+}
+
+function buildTransferParams(tr) {
+  const v = S.view;
+  if (!v) return { missing: 'seller' };
+  if (!tr.sellerId) return { missing: 'seller' };
+  if (!tr.buyerId) return { missing: 'buyer' };
+  const seller = v.partners.find((p) => p.id === tr.sellerId);
+  if (!seller) return { missing: 'seller' };
+  if (tr.sellerId === tr.buyerId) return { invalid: 'A friend cannot buy a share from themselves.' };
+  const params = { sellerId: tr.sellerId, buyerId: tr.buyerId };
+  if (tr.whole) {
+    params.bdtPaisa = seller.valueBdtPaisa;
+  } else {
+    const raw = String(tr.input || '').trim();
+    if (!raw || raw === '.') return { missing: 'amount' };
+    try {
+      if (tr.mode === 'percent') {
+        const pctMicros = parseFixed(raw, 6);
+        if (pctMicros <= 0) return { invalid: 'Enter a percentage greater than 0.' };
+        params.percentMicros = pctMicros;
+      } else if (tr.mode === 'bdt') {
+        const paisa = takaToPaisa(raw);
+        if (paisa <= 0) return { invalid: 'Enter an amount greater than ৳0.' };
+        params.bdtPaisa = paisa;
+      } else {
+        const cents = usdToCents(raw);
+        if (cents <= 0) return { invalid: 'Enter an amount greater than $0.' };
+        params.usdCents = cents;
+      }
+    } catch (err) {
+      return { invalid: err.message || 'Enter a valid number.' };
+    }
+  }
+  const priceRaw = String(tr.priceInput || '').trim();
+  if (priceRaw !== '') {
+    try {
+      const price = takaToPaisa(priceRaw);
+      if (price < 0) return { invalid: 'The price cannot be negative.' };
+      params.pricePaidPaisa = price;
+    } catch (err) {
+      return { invalid: err.message || 'Enter a valid price in ৳, or leave it empty for the default.' };
+    }
+  }
+  return { params };
+}
+
+async function requestQuote() {
+  if (S.modal !== 'transfer' || !S.transfer) return;
+  const tr = S.transfer;
+  tr.seq += 1;
+  const seq = tr.seq;
+  tr.error = '';
+  slideState = null;
+  const built = buildTransferParams(tr);
+  if (!built.params) {
+    tr.quote = null;
+    tr.quoteLoading = false;
+    tr.quoteError = built.invalid || '';
+    renderModalOnly();
+    return;
+  }
+  if (S.offline) {
+    tr.quote = null;
+    tr.quoteLoading = false;
+    tr.quoteError = "Can't reach the server — try again.";
+    renderModalOnly();
+    return;
+  }
+  tr.quote = null;
+  tr.quoteError = '';
+  tr.quoteLoading = true;
+  renderModalOnly();
+  try {
+    const res = await api('GET', '/api/transfer/quote', { query: built.params });
+    if (!S.transfer || S.transfer !== tr || S.modal !== 'transfer' || tr.seq !== seq) return;
+    tr.quote = res.quote;
+    tr.quoteLoading = false;
+    tr.quoteError = '';
+    if (S.offline) S.offline = false;
+    renderModalOnly();
+  } catch (err) {
+    if (!S.transfer || S.transfer !== tr || S.modal !== 'transfer' || tr.seq !== seq) return;
+    tr.quoteLoading = false;
+    tr.quote = null;
+    if (err instanceof ApiError) {
+      if (err.network) {
+        tr.quoteError = "Can't reach the server — try again.";
+        if (!S.offline) { S.offline = true; render(); }
+      } else if (err.status === 401) {
+        handleUnauthorized();
+        return;
+      } else {
+        tr.quoteError = err.message;
+      }
+    } else {
+      tr.quoteError = 'Could not check the numbers — try again.';
+    }
+    if (S.transfer === tr && S.modal === 'transfer') renderModalOnly();
+  }
+}
+
+function trPick(role, id) {
+  const tr = S.transfer;
+  if (!tr || !id) return;
+  if (role === 'seller') {
+    if (tr.sellerId === id) return;
+    tr.sellerId = id;
+    if (tr.buyerId === id) tr.buyerId = null;
+    tr.whole = false;
+    tr.priceInput = '';
+  } else if (role === 'buyer') {
+    if (tr.buyerId === id) return;
+    tr.buyerId = id;
+    if (tr.sellerId === id) { tr.sellerId = null; tr.whole = false; }
+  } else {
+    return;
+  }
+  requestQuote();
+}
+
+function trMode(mode) {
+  const tr = S.transfer;
+  if (!tr) return;
+  if (!['percent', 'bdt', 'usd'].includes(mode)) return;
+  if (tr.mode === mode && !tr.whole) return;
+  tr.mode = mode;
+  tr.whole = false;
+  tr.input = '';
+  tr.priceInput = '';
+  requestQuote();
+}
+
+function trWhole() {
+  const tr = S.transfer;
+  if (!tr || !tr.sellerId) return;
+  tr.whole = true;
+  tr.input = '';
+  tr.priceInput = '';
+  requestQuote();
+}
+
+function trKey(key) {
+  const tr = S.transfer;
+  if (!tr || tr.busy) return;
+  if (!['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', 'del'].includes(key)) return;
+  if (tr.whole) { tr.whole = false; tr.input = ''; }
+  let s = tr.input || '';
+  if (key === 'del') {
+    s = s.slice(0, -1);
+  } else if (key === '.') {
+    if (s.includes('.')) return;
+    s = s === '' ? '0.' : s + '.';
+  } else {
+    if (s === '0') s = key;
+    else s += key;
+    const parts = s.split('.');
+    if (parts[0].length > 9) return;
+    if (parts[1] !== undefined && parts[1].length > 2) return;
+  }
+  tr.input = s;
+  tr.priceInput = '';
+  requestQuote();
+}
+
+function trPriceReset() {
+  const tr = S.transfer;
+  if (!tr) return;
+  tr.priceInput = '';
+  requestQuote();
+}
+
+/* ----------------------------- transfer: slide to confirm ----------------------------- */
+
+function bindSlide() {
+  const track = $('#tr-slide');
+  const thumb = $('#tr-thumb');
+  const fill = $('#slide-fill');
+  const tr = S.transfer;
+  if (!track || !thumb || !tr) return;
+  const enabled = !track.classList.contains('is-disabled') && !!tr.quote && !tr.busy && !S.offline;
+  const s = {
+    track, thumb, fill, dragging: false, max: Math.max(track.clientWidth - thumb.offsetWidth - 8, 1),
+    startX: 0, x: 0, enabled, pointerId: null, done: false,
+  };
+  slideState = s;
+
+  const setX = (x) => {
+    if (slideState !== s) return;
+    const cx = Math.max(0, Math.min(s.max, x));
+    s.x = cx;
+    s.thumb.style.transform = `translateX(${cx}px)`;
+    if (s.fill) s.fill.style.width = `${Math.min(s.track.clientWidth, cx + s.thumb.offsetWidth + 4)}px`;
+    s.thumb.setAttribute('aria-valuenow', String(Math.round((cx / s.max) * 100)));
+  };
+  s.reset = () => {
+    if (slideState !== s) return;
+    s.thumb.style.transition = 'transform .18s ease';
+    if (s.fill) s.fill.style.transition = 'width .18s ease';
+    setX(0);
+    setTimeout(() => {
+      if (slideState === s) {
+        s.thumb.style.transition = '';
+        if (s.fill) s.fill.style.transition = '';
+      }
+    }, 200);
+  };
+
+  if (!enabled) return;
+
+  thumb.addEventListener('pointerdown', (ev) => {
+    if (!s.enabled || s.done || s.dragging) return;
+    ev.preventDefault();
+    s.dragging = true;
+    s.pointerId = ev.pointerId;
+    s.startX = ev.clientX - s.x;
+    s.thumb.style.transition = '';
+    if (s.fill) s.fill.style.transition = '';
+    try { s.thumb.setPointerCapture(ev.pointerId); } catch { /* ignore */ }
+  });
+  thumb.addEventListener('pointermove', (ev) => {
+    if (!s.dragging || ev.pointerId !== s.pointerId) return;
+    ev.preventDefault();
+    setX(ev.clientX - s.startX);
+  });
+  const endDrag = (ev) => {
+    if (!s.dragging) return;
+    if (ev && ev.pointerId !== undefined && ev.pointerId !== s.pointerId) return;
+    s.dragging = false;
+    try { s.thumb.releasePointerCapture(s.pointerId); } catch { /* ignore */ }
+    if (!s.enabled || s.done) { s.reset(); return; }
+    if (s.x >= s.max * 0.82) {
+      s.done = true;
+      s.thumb.style.transform = `translateX(${s.max}px)`;
+      if (s.fill) s.fill.style.width = '100%';
+      s.track.classList.add('is-done');
+      submitTransfer();
+    } else {
+      s.reset();
+    }
+  };
+  thumb.addEventListener('pointerup', endDrag);
+  thumb.addEventListener('pointercancel', endDrag);
+  thumb.addEventListener('keydown', (ev) => {
+    if (!s.enabled || s.done) return;
+    if (ev.key === 'Enter' || ev.key === ' ' || (ev.key === 'ArrowRight' && ev.shiftKey)) {
+      ev.preventDefault();
+      s.done = true;
+      submitTransfer();
+    }
+  });
+}
+
+async function submitTransfer() {
+  const tr = S.transfer;
+  const v = S.view;
+  if (!tr || !v || tr.busy) return;
+  const built = buildTransferParams(tr);
+  if (!built.params) {
+    tr.busy = false;
+    tr.error = built.invalid || 'Something is missing — check the amount.';
+    renderModalOnly();
+    return;
+  }
+  if (S.offline) {
+    tr.busy = false;
+    tr.error = "Can't reach the server — try again.";
+    renderModalOnly();
+    return;
+  }
+  tr.busy = true;
+  tr.error = '';
+  renderModalOnly();
+  const body = { ...built.params, expectedVersion: v.version };
+  const note = String(tr.note || '').trim();
+  if (note) body.note = note;
+  let res;
+  try {
+    res = await api('POST', '/api/transfer', { body });
+  } catch (err) {
+    if (S.transfer !== tr) return;
+    tr.busy = false;
+    slideState = null;
+    if (err instanceof ApiError) {
+      if (err.network) {
+        tr.error = "Can't reach the server — try again.";
+        if (!S.offline) { S.offline = true; render(); }
+      } else if (err.status === 401) {
+        handleUnauthorized();
+        return;
+      } else if (err.code === 'CONFLICT') {
+        tr.quote = null;
+        tr.quoteError = '';
+        tr.error = 'The pool was changed somewhere else — I loaded the latest numbers. Check the preview, then slide again.';
+        try {
+          const fresh = await api('GET', '/api/state');
+          S.offline = false;
+          S.view = fresh;
+          afterViewChange();
+        } catch { /* ignore */ }
+        if (S.transfer === tr && S.modal === 'transfer') {
+          requestQuote();
+        }
+        return;
+      } else {
+        tr.error = err.message;
+        tr.quote = null;
+        tr.quoteError = '';
+      }
+    } else {
+      tr.error = 'Something went wrong — try again.';
+    }
+    if (S.transfer === tr && S.modal === 'transfer') renderModalOnly();
+    return;
+  }
+  // Success: show the receipt.
+  S.offline = false;
+  S.view = res.view;
+  S.modal = 'receipt';
+  S.modalDraft = { receipt: res.receipt };
+  S.modalError = '';
+  S.modalBusy = false;
+  S.transfer = null;
+  slideState = null;
+  afterViewChange();
+  toast('Transfer recorded', 'ok');
+}
+
+/* ----------------------------- profile photo ----------------------------- */
+
+function resizeImageFile(file, maxSize, quality) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const side = Math.min(w, h);
+        if (!side) throw new Error('Could not read that image — try another one');
+        const sx = (w - side) / 2;
+        const sy = (h - side) / 2;
+        const size = Math.min(maxSize, side);
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        const out = canvas.toDataURL('image/jpeg', quality);
+        URL.revokeObjectURL(url);
+        resolve(out);
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Could not read that image — try another one'));
+    };
+    img.src = url;
+  });
+}
+
+async function refreshViewAfterAvatar() {
+  try {
+    const v = await api('GET', '/api/state');
+    S.view = v;
+    S.offline = false;
+  } catch { /* keep the old view */ }
+}
+
+async function onPhotoPicked(input) {
+  const file = input.files && input.files[0];
+  if (!file || S.modal !== 'photo' || S.modalBusy) return;
+  const d = S.modalDraft;
+  if (!/^image\//.test(file.type || '')) {
+    modalFail('Please choose an image file (JPEG, PNG or WebP).');
+    return;
+  }
+  S.modalBusy = true;
+  S.modalError = '';
+  renderModalOnly();
+  try {
+    const dataUrl = await resizeImageFile(file, 256, 0.84);
+    const r = await callApi('PUT', `/api/avatars/${encodeURIComponent(d.partnerId)}`, { dataUrl });
+    if (!r.ok) {
+      S.modalBusy = false;
+      if (r.code !== 'UNAUTHENTICATED' && S.modal === 'photo') modalFail(r.message);
+      return;
+    }
+    await refreshViewAfterAvatar();
+    S.modalBusy = false;
+    S.modalError = '';
+    render();
+    toast('Photo saved', 'ok');
+  } catch (err) {
+    S.modalBusy = false;
+    if (S.modal === 'photo') modalFail(err && err.message ? err.message : 'Could not process that photo');
+  }
+}
+
+async function removePhoto() {
+  if (S.modal !== 'photo' || S.modalBusy) return;
+  const d = S.modalDraft;
+  S.modalBusy = true;
+  S.modalError = '';
+  renderModalOnly();
+  const r = await callApi('DELETE', `/api/avatars/${encodeURIComponent(d.partnerId)}`);
+  if (!r.ok) {
+    S.modalBusy = false;
+    if (r.code !== 'UNAUTHENTICATED' && S.modal === 'photo') modalFail(r.message);
+    return;
+  }
+  await refreshViewAfterAvatar();
+  S.modalBusy = false;
+  S.modalError = '';
+  render();
+  toast('Photo removed', 'ok');
+}
+
+/* ----------------------------- downloads ----------------------------- */
+
+async function downloadBackup() {
+  try {
+    const data = await api('GET', '/api/pool/backup');
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadBlob(`ffx-backup-${stamp}.json`, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    toast('Backup downloaded', 'ok');
+  } catch (e) {
+    toast(e instanceof ApiError ? (e.network ? "Can't reach the server — try again" : e.message) : 'Download failed', 'error');
+  }
+}
+
+async function downloadCsv() {
+  try {
+    const res = await api('GET', '/api/pool/history.csv', { raw: true });
+    let text = await res.text();
+    if (!text.startsWith('\uFEFF')) text = '\uFEFF' + text;
+    const id = (S.view && S.view.pool.id) || 'pool';
+    downloadBlob(`ffx-history-${id}.csv`, new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    toast('History CSV downloaded', 'ok');
+  } catch (e) {
+    toast(e instanceof ApiError ? (e.network ? "Can't reach the server — try again" : e.message) : 'Download failed', 'error');
+  }
+}
+
+function downloadArchive(id) {
+  const list = S.archives && Array.isArray(S.archives.list) ? S.archives.list : [];
+  const a = list.find((x) => x.id === id);
+  if (!a) { toast('Archive not found — reload the archive', 'error'); return; }
+  const payload = { app: 'FFX', type: 'archive', schema: 1, exportedAt: new Date().toISOString(), archive: a };
+  downloadBlob(`ffx-archive-ch${a.chapter}.json`, new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+  toast('Archive downloaded', 'ok');
+}
+
+/* ----------------------------- charts ----------------------------- */
+
+function destroyCharts() {
+  for (const k of ['value', 'equity']) {
+    if (S.charts[k]) {
+      try { S.charts[k].destroy(); } catch { /* ignore */ }
+      S.charts[k] = null;
+    }
+  }
+}
+
+function fmtChartMoney(v) {
+  return '৳' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function drawCharts() {
+  const v = S.view;
+  if (S.tab !== 'analytics' || !v) return;
+  const Chart = window.Chart;
+  if (!Chart) return;
+  try {
+    Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif";
+    Chart.defaults.color = '#71717a';
+  } catch { /* ignore */ }
+
+  // ---- pool value over time ----
+  const canvasValue = document.getElementById('valueChart');
+  if (canvasValue) {
+    const all = v.history ?? [];
+    const now = Date.now();
+    const cutoffs = { '7d': now - 7 * 86400000, '30d': now - 30 * 86400000 };
+    let pts = all;
+    const cutoff = cutoffs[S.range];
+    if (cutoff !== undefined) {
+      const after = all.filter((h) => Date.parse(h.at) >= cutoff);
+      if (after.length === 0) {
+        pts = [];
+      } else {
+        const firstIdx = all.indexOf(after[0]);
+        pts = firstIdx > 0 ? [all[firstIdx - 1], ...after] : after;
+      }
+    }
+    if (pts.length === 0) {
+      if (canvasValue.parentElement) canvasValue.parentElement.style.display = 'none';
+      const note = document.getElementById('chart-empty-note');
+      if (note) note.classList.remove('hidden');
+    } else {
+      const labels = pts.map((p) => fmtShortDate(p.at));
+      const datasets = [];
+      if (v.pool.goalBdtPaisa > 0) {
+        datasets.push({
+          label: 'Goal',
+          data: pts.map(() => v.pool.goalBdtPaisa / 100),
+          borderColor: '#a1a1aa',
+          borderDash: [6, 6],
+          borderWidth: 1.5,
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: false,
+          tension: 0,
+          order: 5,
+        });
+      }
+      if (S.showFriends) {
+        const phBySeq = new Map((v.partnerHistory ?? []).map((h) => [h.seq, h]));
+        let ci = 0;
+        for (const p of v.partners) {
+          const data = pts.map((pt) => {
+            const snap = phBySeq.get(pt.seq);
+            const val = snap && snap.partners && snap.partners[p.id] ? snap.partners[p.id].bdtPaisa : 0;
+            return val / 100;
+          });
+          if (!data.some((x) => x > 0)) { ci += 1; continue; }
+          const color = FRIEND_COLORS[ci % FRIEND_COLORS.length];
+          ci += 1;
+          datasets.push({
+            label: firstName(p.name),
+            data,
+            borderColor: color,
+            backgroundColor: color,
+            borderWidth: 1.6,
+            pointRadius: 0,
+            pointHoverRadius: 3,
+            fill: false,
+            tension: 0.32,
+            order: 3,
+          });
+        }
+      }
+      datasets.push({
+        label: 'Pool value',
+        data: pts.map((p) => p.bdtPaisa / 100),
+        borderColor: '#09090b',
+        backgroundColor: 'rgba(9, 9, 11, 0.06)',
+        borderWidth: 2.6,
+        pointRadius: pts.length > 24 ? 0 : 3,
+        pointHoverRadius: 5,
+        pointBackgroundColor: '#09090b',
+        fill: true,
+        tension: 0.32,
+        order: 1,
+      });
+      S.charts.value = new Chart(canvasValue, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'bottom',
+              labels: {
+                boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle',
+                font: { size: 10 }, color: '#52525b', padding: 12,
+              },
+            },
+            tooltip: {
+              backgroundColor: 'rgba(9, 9, 11, 0.92)',
+              padding: 10,
+              cornerRadius: 10,
+              callbacks: {
+                title: (items) => {
+                  const i = items && items[0] ? items[0].dataIndex : -1;
+                  return i >= 0 && pts[i] ? fmtDateTime(pts[i].at) : '';
+                },
+                label: (ctx) => ` ${ctx.dataset.label}: ${fmtChartMoney(ctx.parsed.y)}`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#a1a1aa', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 },
+            },
+            y: {
+              grid: { color: 'rgba(9, 9, 11, 0.05)' },
+              ticks: {
+                color: '#a1a1aa', font: { size: 10 }, maxTicksLimit: 5,
+                callback: (val) => '৳' + Number(val).toLocaleString('en-US', { maximumFractionDigits: 0 }),
+              },
+            },
+          },
+        },
+      });
+    }
+  }
+
+  // ---- equity doughnut ----
+  const canvasEq = document.getElementById('equityChart');
+  if (canvasEq && v.holders.length > 0) {
+    S.charts.equity = new Chart(canvasEq, {
+      type: 'doughnut',
+      data: {
+        labels: v.holders.map((h) => h.name),
+        datasets: [{
+          data: v.holders.map((h) => h.valueBdtPaisa / 100),
+          backgroundColor: v.holders.map((h, i) => FRIEND_COLORS[i % FRIEND_COLORS.length]),
+          borderWidth: 0,
+          hoverOffset: 4,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: 'rgba(9, 9, 11, 0.92)',
+            padding: 10,
+            cornerRadius: 10,
+            callbacks: {
+              label: (ctx) => {
+                const h = v.holders[ctx.dataIndex];
+                return h ? ` ${h.name}: ${fmtChartMoney(ctx.parsed)} (${pct(h.pctMicros)})` : '';
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+}
+
+/* ----------------------------- wire up & boot ----------------------------- */
+
+document.addEventListener('click', onDocumentClick);
+document.addEventListener('submit', onDocumentSubmit);
+document.addEventListener('input', onDocumentInput);
+document.addEventListener('change', onDocumentChange);
+document.addEventListener('keydown', onDocumentKeydown);
+document.addEventListener('focusout', (e) => {
+  const t = e.target;
+  if (!t || !t.matches || !t.matches('[data-setup-field]')) return;
+  setTimeout(() => {
+    if (!S.setupNeedsRender) return;
+    if (!S.view || S.view.pool.status !== 'setup' || !S.view.isAdmin) return;
+    if (setupFieldFocused()) return;
+    renderSetup(); // setup screen only — never touch an open modal here
+  }, 0);
+});
+
+boot();
+  </script>
+</body>
+</html>
