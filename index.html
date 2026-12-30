@@ -98,12 +98,21 @@
   from { opacity: 0; transform: scale(0.94); }
   to { opacity: 1; transform: scale(1); }
 }
+/* The subline never animates its letter-spacing or width — only opacity/position —
+   and stays on ONE line at every phone width, so it can never reflow mid-animation. */
 @keyframes splashSub {
-  from { opacity: 0; transform: translateY(8px); letter-spacing: 0.4em; }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .splash-logo { animation: splashLogo 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.splash-sub { animation: splashSub 1s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both; }
+.splash-sub {
+  font-size: clamp(8px, 2.45vw, 13px);
+  letter-spacing: 0.18em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: splashSub 1s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+}
 
 /* wordmark images used in black headers / sidebar / dashboard hero (white glyphs, transparent bg) */
 .ffx-logo { display: block; height: auto; width: auto; max-width: 100%; flex-shrink: 0; user-select: none; -webkit-user-drag: none; }
@@ -285,6 +294,619 @@
 input[type='number']::-webkit-outer-spin-button,
 input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 input[type='number'] { -moz-appearance: textfield; }
+
+/* ============================== auth screen ============================== */
+/* Mobile (<768px): curved black brand header + single-column form.
+   Desktop (md+, 768px and up): full-bleed split — dark sheet on top (left 50%, rounded
+   right corners cut out of its own half, casting a shadow onto the white page tucked
+   underneath), white form page on the right with the form centred in its half. */
+.auth-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(900px 480px at 8% -10%, rgba(9, 9, 11, 0.08), transparent 60%),
+    radial-gradient(820px 560px at 100% 110%, rgba(16, 185, 129, 0.09), transparent 55%),
+    #f4f4f5;
+}
+.auth-frame {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+.auth-brand {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex-shrink: 0;
+  padding: 3.25rem 2rem 4.5rem;
+  color: #fff;
+  background: #000;
+  border-bottom-left-radius: 65% 95px;
+  border-bottom-right-radius: 100% 130px;
+}
+.auth-brand-grid {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.55;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(circle at 30% 35%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle at 30% 35%, #000 0%, transparent 72%);
+}
+/* ambient glows — desktop only, so the mobile header stays pure black */
+.auth-orb {
+  display: none;
+  position: absolute;
+  z-index: -1;
+  border-radius: 9999px;
+  filter: blur(60px);
+  pointer-events: none;
+  animation: authOrb 11s ease-in-out infinite alternate;
+}
+/* a little light from the top-left corner (white 10%, 384px, blur 120px) */
+.auth-orb-4 { width: 384px; height: 384px; top: -128px; left: -128px; background: rgba(255, 255, 255, 0.1); filter: blur(120px); animation: none; }
+/* soft green light in the bottom-left corner */
+.auth-orb-2 { width: 300px; height: 300px; bottom: -150px; left: -90px; background: rgba(52, 211, 153, 0.22); animation-delay: -5s; animation-duration: 14s; }
+@keyframes authOrb {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-26px, 24px, 0) scale(1.14); }
+}
+.auth-brand-inner { position: relative; z-index: 1; display: flex; flex-direction: column; }
+.auth-live { display: none; }
+.auth-tagline { margin-top: 0.55rem; max-width: 20rem; font-size: 0.875rem; font-weight: 300; color: #a1a1aa; }
+.auth-hero { display: none; }
+
+/* the glass preview card + floating chips inside the desktop brand panel */
+.auth-preview { position: relative; margin-top: auto; padding-top: 1.9rem; }
+.auth-preview-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.3rem;
+  padding: 1rem 1.15rem 0.75rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 28px 55px -22px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+/* head is a size container: the % and profit numbers scale with the card's own width (and wrap instead of
+   ever getting clipped on the narrow desktop split at 768-900px or with very large numbers) */
+.auth-preview-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.35rem 0.75rem; container-type: inline-size; }
+.auth-preview-label { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #8e8e93; }
+.auth-preview-value { margin-top: 0.2rem; font-size: 1.45rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.auth-preview-head > [data-preview="profit"] { margin-left: auto; }
+.auth-preview-value.is-up { color: #34d399; }
+.auth-preview-value.is-down { color: #fb7185; }
+.auth-preview-value.is-empty { color: #8e8e93; }
+.auth-spark { display: block; width: 100%; height: 78px; margin-top: 0.65rem; overflow: visible; }
+.auth-spark-line { stroke-dasharray: 440; stroke-dashoffset: 440; animation: authSpark 2.6s cubic-bezier(0.22, 1, 0.36, 1) 0.6s forwards; }
+@keyframes authSpark { to { stroke-dashoffset: 0; } }
+.auth-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.9rem;
+  background: rgba(24, 24, 27, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4e4e7;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  animation: authFloat 5s ease-in-out infinite;
+}
+.auth-chip-a { top: 0.7rem; right: -0.8rem; }
+.auth-chip-b { bottom: 1.1rem; left: -1rem; animation-delay: -2.5s; }
+.auth-chip-dot { width: 0.45rem; height: 0.45rem; border-radius: 9999px; background: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2); }
+@keyframes authFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+/* right-hand form panel */
+.auth-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  padding: 1.75rem 1.5rem 2.75rem;
+}
+.auth-panel-inner { width: 100%; max-width: 25rem; margin: 0 auto; }
+
+/* sliding segmented tab */
+.auth-tabs {
+  position: relative;
+  display: flex;
+  padding: 4px;
+  margin-bottom: 1.55rem;
+  border-radius: 9999px;
+  background: #f4f4f5;
+  border: 1px solid rgba(9, 9, 11, 0.05);
+  box-shadow: inset 0 1px 3px rgba(9, 9, 11, 0.07);
+}
+.auth-tab-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 8px 18px -8px rgba(9, 9, 11, 0.3), 0 2px 6px rgba(9, 9, 11, 0.08), inset 0 0 0 1px rgba(9, 9, 11, 0.04);
+  transform: translateX(0);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.auth-tabs[data-mode="signup"] .auth-tab-pill { transform: translateX(100%); }
+.auth-tab {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  padding: 0.7rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #71717a;
+  transition: color 0.3s ease, transform 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.auth-tab:hover { color: #3f3f46; }
+.auth-tab.is-active { color: #09090b; }
+.auth-tab:active { transform: scale(0.96); }
+.auth-tab:focus-visible { outline: 2px solid #09090b; outline-offset: 2px; }
+
+/* mode-switch choreography: the pill slides from its old half and the panel glides in */
+@keyframes authPillNext { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes authPillPrev { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes authStageNext { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes authStagePrev { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: translateX(0); } }
+.auth-from-login .auth-tab-pill { animation: authPillNext 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.auth-from-signup .auth-tab-pill { animation: authPillPrev 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.auth-from-login .auth-stage { animation: authStageNext 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.auth-from-signup .auth-stage { animation: authStagePrev 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+.auth-title { font-size: 1.65rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; color: #09090b; }
+.auth-sub { margin: 0.5rem 0 1.35rem; font-size: 0.82rem; line-height: 1.6; color: #71717a; }
+
+/* inputs with leading icons */
+.auth-form { display: flex; flex-direction: column; gap: 1.05rem; }
+.auth-form .ffx-label {
+  margin: 0 0 0.45rem 0.25rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #52525b;
+}
+.auth-optional {
+  margin-left: 0.3rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 9999px;
+  font-size: 0.56rem;
+  letter-spacing: 0.06em;
+  color: #71717a;
+  background: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  vertical-align: 1px;
+}
+.auth-field { position: relative; }
+.auth-field-icon {
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  z-index: 1;
+  display: flex;
+  transform: translateY(-50%);
+  color: #a1a1aa;
+  pointer-events: none;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+.auth-field:focus-within .auth-field-icon { color: #09090b; transform: translateY(-50%) scale(1.08); }
+.ffx-input.auth-input {
+  padding: 0.88rem 1rem 0.88rem 2.7rem;
+  border-radius: 1rem;
+  background: #fafafa;
+  transition: border-color 0.2s ease, box-shadow 0.25s ease, background 0.2s ease;
+}
+.ffx-input.auth-input:hover { border-color: #d4d4d8; }
+.ffx-input.auth-input:focus {
+  background: #fff;
+  border-color: #09090b;
+  box-shadow: 0 0 0 4px rgba(9, 9, 11, 0.07), 0 12px 26px -16px rgba(9, 9, 11, 0.35);
+}
+.ffx-input.auth-input.auth-input-toggle { padding-right: 2.9rem; }
+.ffx-input.auth-select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 2.5rem; }
+.auth-field-caret {
+  position: absolute;
+  right: 0.95rem;
+  top: 50%;
+  display: flex;
+  transform: translateY(-50%);
+  color: #a1a1aa;
+  pointer-events: none;
+}
+.auth-eye {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 9999px;
+  color: #a1a1aa;
+  transform: translateY(-50%);
+  transition: color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+.auth-eye:hover { color: #09090b; background: #f4f4f5; }
+.auth-eye:active { transform: translateY(-50%) scale(0.9); }
+.auth-hint { margin: 0.45rem 0.25rem 0; font-size: 0.68rem; line-height: 1.5; color: #a1a1aa; }
+.auth-link { font-size: 0.74rem; font-weight: 500; color: #52525b; transition: color 0.2s ease; }
+.auth-link:hover { color: #09090b; text-decoration: underline; text-underline-offset: 3px; }
+
+/* alerts + info cards */
+.auth-alert {
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.9rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: #be123c;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  animation: fadeUp 0.25s ease both;
+}
+.auth-alert-info { color: #3f3f46; background: #fafafa; border-color: #e4e4e7; white-space: pre-line; }
+.auth-alert-info::first-line { font-weight: 600; color: #18181b; }
+.auth-alert-warn { color: #92400e; background: #fffbeb; border-color: #fde68a; }
+.auth-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 1rem;
+  background: #fafafa;
+  border: 1px solid #e4e4e7;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  color: #52525b;
+}
+.auth-note b { font-weight: 600; color: #18181b; }
+.auth-note-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.55rem;
+  color: #3f3f46;
+  background: #fff;
+  border: 1px solid #e4e4e7;
+}
+
+/* primary button: flat black (no gloss, no sheen) with layered drop shadow, lift on hover, press */
+.auth-cta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 1rem 1.25rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: #000;
+  box-shadow:
+    0 22px 44px -14px rgba(9, 9, 11, 0.62),
+    0 12px 22px -12px rgba(9, 9, 11, 0.5),
+    0 3px 8px rgba(9, 9, 11, 0.28);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, background-color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.auth-cta:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #18181b;
+  box-shadow:
+    0 32px 60px -16px rgba(9, 9, 11, 0.68),
+    0 18px 30px -14px rgba(9, 9, 11, 0.52),
+    0 4px 10px rgba(9, 9, 11, 0.3);
+}
+.auth-cta:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  background: #000;
+  transition-duration: 0.1s;
+  box-shadow:
+    0 12px 24px -12px rgba(9, 9, 11, 0.6),
+    0 6px 12px -8px rgba(9, 9, 11, 0.45),
+    0 2px 5px rgba(9, 9, 11, 0.25);
+}
+.auth-cta:focus-visible { outline: 2px solid #09090b; outline-offset: 4px; }
+.auth-cta:disabled { cursor: default; opacity: 0.72; }
+.auth-cta-inner { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.5rem; }
+.auth-cta-arrow { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.auth-cta:hover:not(:disabled) .auth-cta-arrow { transform: translateX(4px); }
+
+/* offline card */
+.auth-offline {
+  padding: 1.5rem 1.25rem;
+  border-radius: 1.5rem;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  box-shadow: 0 24px 50px -26px rgba(9, 9, 11, 0.3);
+}
+
+/* ---------- desktop login (md and up, from 768px — same phone/PC limit as the reference) ---------- */
+@media (min-width: 768px) {
+  .auth-shell { padding: 0; background: #000; align-items: stretch; justify-content: flex-start; }
+  .auth-frame {
+    position: relative;
+    max-width: none;
+    width: 100%;
+    min-height: 100vh;
+    flex-direction: row;
+    align-items: stretch;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+    background: #000;
+  }
+
+  /* 50 / 50 baseline: the straight face sits on the 50% line. The dark sheet owns the left 50%;
+     its rounded right corners are cut out of its OWN half; the white page runs underneath far
+     enough to fill those corner cut-outs (4% > corner radius 3.84%). */
+  .auth-brand {
+    flex: none;
+    width: 50%;
+    padding: 3rem;
+    color: #fff;
+    background: #000;
+    border-radius: 0;
+    --seam-r: clamp(2.2rem, 3.84vw, 4.8rem);
+    border-top-right-radius: var(--seam-r);
+    border-bottom-right-radius: var(--seam-r);
+    z-index: 2;
+  }
+  .auth-orb { display: block; }
+  .auth-brand-grid { display: block; }
+  .auth-brand-inner { flex: 1; height: 100%; width: 100%; }
+  .auth-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.85rem;
+    border-radius: 9999px;
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #d4d4d8;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .auth-live-dot { width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: #34d399; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18); animation: softPulse 2.2s ease-in-out infinite; }
+  .auth-tagline { display: none; }
+
+  /* hero: 600, tight tracking, 1.12 line-height, white first line and zinc-400 second line.
+     The dark panel is only half the window, so the headline's font-size follows the copy column's
+     own width (container query) instead of fixed md/lg breakpoints: "Track Joint Equity" is
+     8.25em wide at weight 600, and 11.6cqw keeps it on ONE line with a little room to spare at
+     every width (768px panel → ~33px type, 1024px → ~45px, 1280px+ → 48px cap). The fallback
+     calc() does the same from the known 50% panel width minus its side padding. */
+  .auth-hero { display: flex; flex: 1; flex-direction: column; margin-top: clamp(2rem, 5.5vh, 4rem); }
+  .auth-hero-copy { container-type: inline-size; }
+  .auth-hero-copy h1 {
+    font-size: clamp(1.5rem, calc((50vw - 6rem) * 0.116), 3rem);
+    line-height: 1.12;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: #fff;
+    white-space: nowrap;
+  }
+  @supports (font-size: 1cqw) {
+    .auth-hero-copy h1 { font-size: clamp(1.5rem, 11.6cqw, 3rem); }
+  }
+  .auth-hero-copy h1 span { color: #a1a1aa; }
+  .auth-hero-copy p {
+    max-width: 25rem;
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    font-weight: 300;
+    line-height: 1.625;
+    color: #a1a1aa;
+  }
+
+  /* four glass stat boxes (same glass language as the preview card below): live fund value,
+     fund target, share tracking, full history — populated from GET /api/preview */
+  .auth-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+    margin-top: clamp(1.15rem, 2.9vh, 2rem);
+    padding: 0;
+    list-style: none;
+  }
+  .auth-stat {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0.64rem 0.74rem 0.62rem;
+    border-radius: 1.05rem;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 16px 30px -22px rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .auth-stat::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(120% 95% at 0% 0%, rgba(255, 255, 255, 0.07), transparent 58%);
+  }
+  .auth-stat-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.42rem; min-width: 0; }
+  .auth-stat-icon {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 0.5rem;
+    color: #e4e4e7;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .auth-stat-label { font-size: 0.64rem; font-weight: 500; line-height: 1.2; letter-spacing: 0.005em; color: #a1a1aa; white-space: nowrap; }
+  .auth-stat-value {
+    position: relative;
+    z-index: 1;
+    margin-top: 0.42rem;
+    font-size: 1.08rem;
+    line-height: 1.1;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .auth-stat-value.is-up { color: #34d399; }
+  .auth-stat-value.is-empty { color: #8e8e93; }
+  .auth-stat-sub {
+    position: relative;
+    z-index: 1;
+    margin-top: 0.16rem;
+    font-size: 0.63rem;
+    line-height: 1.3;
+    color: #8e8e93;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .auth-stat-sub.is-up { color: #34d399; }
+
+  /* preview card stretches across the full content width of the dark panel (panel minus both pads) */
+  .auth-preview { padding-top: 2rem; }
+  .auth-preview-card { border-radius: 1.5rem; padding: 1.15rem 1.3rem 0.85rem; }
+  .auth-preview-value { font-size: 1.8rem; }
+  @supports (font-size: 1cqw) {
+    .auth-preview-value { font-size: clamp(1.15rem, 9.6cqw, 1.8rem); }
+  }
+  .auth-spark { height: clamp(70px, 10vh, 104px); }
+  .auth-chip-a { top: 0.9rem; right: -0.9rem; }
+  .auth-chip-b { bottom: 1.2rem; left: -1.1rem; }
+
+  /* drop shadow of the dark sheet, falling onto the white page underneath */
+  .auth-frame::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 50%;
+    border-top-right-radius: clamp(2.2rem, 3.84vw, 4.8rem);
+    border-bottom-right-radius: clamp(2.2rem, 3.84vw, 4.8rem);
+    box-shadow:
+      34px 18px 64px -6px rgba(9, 9, 11, 0.40),
+      12px 6px 24px -4px rgba(9, 9, 11, 0.24);
+    pointer-events: none;
+  }
+
+  /* white page tucked under the dark sheet; padding-left puts the form on the centre of the
+     right 50% (the page box starts 4% left of it to fill the seam's corner cut-outs) */
+  .auth-panel {
+    --panel-pad-x: clamp(2rem, 3.2vw, 3.5rem);
+    position: relative;
+    flex: none;
+    width: 54%;
+    margin-left: -4%;
+    z-index: 0;
+    background: #fff;
+    align-items: center;
+    justify-content: center;
+    padding: 3.25rem var(--panel-pad-x);
+    padding-left: calc(var(--panel-pad-x) + 4%);
+  }
+  .auth-panel-inner { position: relative; z-index: 1; width: 100%; max-width: 23.5rem; }
+  .auth-title { font-size: 2.05rem; }
+  .auth-frame.is-signup .auth-panel { padding-top: 2.4rem; padding-bottom: 2.4rem; }
+
+  /* faint ambient tint + dot grid on the white page, kept to the far corner */
+  .auth-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(660px 420px at 92% -4%, rgba(9, 9, 11, 0.05), transparent 62%),
+      radial-gradient(600px 480px at 104% 104%, rgba(16, 185, 129, 0.10), transparent 62%),
+      radial-gradient(rgba(9, 9, 11, 0.075) 1px, transparent 1.2px);
+    background-size: auto, auto, 22px 22px;
+    -webkit-mask-image: linear-gradient(205deg, #000 0%, rgba(0, 0, 0, 0.35) 38%, transparent 62%);
+    mask-image: linear-gradient(205deg, #000 0%, rgba(0, 0, 0, 0.35) 38%, transparent 62%);
+  }
+}
+
+/* ---------- wide desktop (lg and up): reference's larger type and wider panel padding ---------- */
+@media (min-width: 1024px) {
+  .auth-brand { padding: 4rem; }
+  .auth-hero-copy p { font-size: 1rem; }
+}
+
+/* short desktop windows: keep everything on one screen without clipping the preview card or the signup form */
+@media (min-width: 768px) and (max-height: 820px) {
+  .auth-brand { padding-top: 1.9rem; padding-bottom: 1.8rem; }
+  .auth-hero { margin-top: 1rem; }
+  .auth-hero-copy p { margin-top: 0.75rem; }
+  .auth-stats { margin-top: 0.9rem; gap: 0.45rem; }
+  .auth-stat { padding: 0.5rem 0.64rem 0.48rem; border-radius: 0.95rem; }
+  .auth-stat-icon { width: 1.3rem; height: 1.3rem; }
+  .auth-stat-label { font-size: 0.61rem; }
+  .auth-stat-value { margin-top: 0.28rem; font-size: 1rem; }
+  .auth-stat-sub { font-size: 0.6rem; }
+  .auth-preview { padding-top: 1.25rem; }
+  .auth-chip-a { top: 0.4rem; }
+  .auth-spark { height: 62px; }
+  .auth-panel { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+  .auth-frame.is-signup .auth-panel { padding-top: 1.1rem; padding-bottom: 1.1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo, .splash-sub, .auth-orb, .auth-chip, .auth-brand-grid,
+  .auth-from-login .auth-stage, .auth-from-signup .auth-stage,
+  .auth-from-login .auth-tab-pill, .auth-from-signup .auth-tab-pill {
+    animation: none !important;
+  }
+  .auth-spark-line { animation: none !important; stroke-dashoffset: 0; }
+  .auth-cta, .auth-tab-pill, .auth-tab, .auth-eye, .auth-field-icon { transition: none !important; }
+}
   </style>
 </head>
 <body class="font-sans antialiased text-zinc-900 bg-[#f6f6f6] min-h-screen">
@@ -293,7 +915,7 @@ input[type='number'] { -moz-appearance: textfield; }
     <section id="screen-splash" class="fixed inset-0 z-[90] bg-black text-white flex flex-col items-center justify-center px-6">
       <div class="splash-in flex flex-col items-center text-center select-none w-full">
         <img src="logo/logo-white.png" alt="FFX" class="splash-logo w-[78vw] max-w-[420px] h-auto" draggable="false" />
-        <p class="splash-sub text-zinc-400 text-[11px] sm:text-[13px] font-light uppercase tracking-[0.22em] mt-7">All your joint investments in one place</p>
+        <p class="splash-sub text-zinc-400 font-light mt-7">All your joint investments in one place</p>
       </div>
     </section>
 
@@ -303,7 +925,7 @@ input[type='number'] { -moz-appearance: textfield; }
     <!-- Claim a partner slot (after a Reset, or when not yet linked) -->
     <section id="screen-claim" class="hidden min-h-screen"></section>
 
-    <!-- Admin setup (pool unlocked) / member waiting room -->
+    <!-- Admin setup (fund unlocked) / member waiting room -->
     <section id="screen-setup" class="hidden min-h-screen"></section>
 
     <!-- Main app shell (sidebar + view + dock) -->
@@ -402,6 +1024,29 @@ const usdToCents = (v) => parseFixed(v, 2);
 const rateToMicros = (v) => parseFixed(v, 6);
 const percentToMicros = (v) => parseFixed(v, 6);
 
+/**
+ * The goal is a whole-number return % on the money invested (1 .. 1,000,000).
+ * The server stores only that % and derives the targets from it.
+ */
+const GOAL_PCT_MAX = 1_000_000;
+function parseGoalPct(raw) {
+  const s = String(raw ?? '').trim().replace(/,/g, '');
+  if (!/^\d+$/.test(s)) throw new Error('Enter the goal as a whole number of percent');
+  const n = Number(s);
+  if (!Number.isSafeInteger(n) || n < 1) throw new Error('The goal must be at least 1%');
+  if (n > GOAL_PCT_MAX) throw new Error('The goal can be at most 1,000,000%');
+  return n;
+}
+
+/** Preview only (the server is the source of truth): profit = invested × goal% ÷ 100, rounded half-up. */
+function goalTargets(investedPaisa, goalPctValue) {
+  const inv = BigInt(Math.max(0, Math.round(Number(investedPaisa) || 0)));
+  const gp = BigInt(Math.max(0, Math.round(Number(goalPctValue) || 0)));
+  if (inv <= 0n || gp <= 0n) return { profitPaisa: 0, targetPaisa: 0 };
+  const profit = (inv * gp + 50n) / 100n;
+  return { profitPaisa: Number(profit), targetPaisa: Number(inv + profit) };
+}
+
 /** Plain decimal text for an input field (no thousands separators). */
 const plainTaka = (paisa) => formatFixed(paisa, 2);
 const plainUsd = (cents) => formatFixed(cents, 2);
@@ -457,8 +1102,14 @@ function pct(micros, { plus = false } = {}) {
  * (1,000,000 = 100%), unlike share pcts which are percent × 1,000,000.
  * Convert to percent micros before formatting.
  */
-function goalPct(goalProgressMicros) {
+function goalProgressPct(goalProgressMicros) {
   return pct((Number(goalProgressMicros) || 0) * 100);
+}
+
+/** Goal return % stored as a whole number: 1000 -> '1,000%'. */
+function goalLabel(goalPctValue) {
+  const n = Math.round(Number(goalPctValue) || 0);
+  return groupDigits(String(n)) + '%';
 }
 
 /** Signed percent for P/L: +12.34% / -5.00% (null -> '—'). */
@@ -703,88 +1354,265 @@ function statusPill(status) {
 
 /* ----------------------------- auth / claim / setup ----------------------------- */
 
-function authScreen({ mode, options, error, busy, offline, notice }) {
+/*
+ * Login preview card — fed by the public GET /api/preview (no names, no amounts):
+ * whole-account P/L % and profit in $ (same numbers as the dashboard's
+ * "P/L vs invested") plus the real USD value history as a sparkline.
+ */
+function authPreviewView(pv) {
+  const live = !!pv && pv.status !== 'setup' && pv.pnlPercentMicros !== null && pv.pnlPercentMicros !== undefined;
+  if (!live) {
+    return { live: false, tone: 'empty', pct: '—', profit: '—', values: [] };
+  }
+  const pctMicros = Number(pv.pnlPercentMicros) || 0;
+  const usdCents = Number(pv.pnlUsdCents) || 0;
+  const sign = pctMicros !== 0 ? pctMicros : usdCents;
+  const tone = sign > 0 ? 'up' : sign < 0 ? 'down' : 'flat';
+  const values = Array.isArray(pv.history) ? pv.history.map(Number).filter(Number.isFinite) : [];
+  return {
+    live: true,
+    tone,
+    pct: pnlPct(pctMicros),
+    profit: usd(usdCents, { plus: true }),
+    values,
+  };
+}
+
+/** Real history -> straight-line sparkline in the 320×84 viewBox (top 8, bottom 72). */
+function sparkPaths(values) {
+  const v = (Array.isArray(values) ? values : []).map(Number).filter(Number.isFinite);
+  const W = 320, TOP = 8, BOTTOM = 72;
+  const min = Math.min(...v), max = Math.max(...v);
+  if (v.length < 2 || min === max) {
+    const y = (TOP + BOTTOM) / 2; // 0 or 1 point, or a flat line: mid-line
+    return { line: `M0 ${y} L${W} ${y}`, fill: `M0 ${y} L${W} ${y} L${W} 84 L0 84 Z` };
+  }
+  const pts = v.map((n, i) => {
+    const x = Math.round((i / (v.length - 1)) * W * 100) / 100;
+    const y = Math.round((BOTTOM - ((n - min) / (max - min)) * (BOTTOM - TOP)) * 100) / 100;
+    return [x, y];
+  });
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
+  return { line, fill: `${line} L${W} 84 L0 84 Z` };
+}
+
+function authPreviewCardInner(pv) {
+  const p = authPreviewView(pv);
+  const color = p.tone === 'up' ? '#34d399' : p.tone === 'down' ? '#fb7185' : '#a1a1aa';
+  const fillOpacity = p.tone === 'empty' ? 0 : 0.32;
+  const paths = sparkPaths(p.values);
+  const toneCls = p.tone === 'empty' ? ' is-empty' : p.tone === 'up' || p.tone === 'down' ? ` is-${p.tone}` : '';
+  return `<div class="auth-preview-head">
+    <div>
+      <p class="auth-preview-label">Fund growth</p>
+      <p class="auth-preview-value${toneCls}" data-preview="pct">${esc(p.pct)}</p>
+    </div>
+    <p class="auth-preview-value${toneCls}" data-preview="profit">${esc(p.profit)}</p>
+  </div>
+  <svg class="auth-spark" viewBox="0 0 320 84" preserveAspectRatio="none" focusable="false">
+    <defs>
+      <linearGradient id="authSparkFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${color}" stop-opacity="${fillOpacity}" />
+        <stop offset="100%" stop-color="${color}" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <path d="${paths.fill}" fill="url(#authSparkFill)" />
+    <path class="auth-spark-line" d="${paths.line}" pathLength="440" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>`;
+}
+
+/*
+ * Four glass stat boxes on the login hero — same public GET /api/preview feed.
+ * Real, whole-account numbers only: live fund value ($ and ৳), fund target (goal % + ৳ target
+ * or "Goal reached"), share tracking (how many friends hold a share), full history (how many
+ * ledger entries exist). Empty ("—") placeholders while the fund is still in Setup.
+ */
+function authStatsView(pv) {
+  const s = pv && typeof pv === 'object' ? pv : {};
+  const live = !!s.status && s.status !== 'setup';
+  const bdtPaisa = Number(s.bdtPaisa) || 0;
+  const goalPct = Number(s.goalPct) || 0;
+  const goalBdtPaisa = Number(s.goalBdtPaisa) || 0;
+  const goalReached = goalBdtPaisa > 0 && bdtPaisa >= goalBdtPaisa;
+  const holders = Number(s.holders) || 0;
+  const friends = Number(s.friends) || 0;
+  const entries = Number(s.entries) || 0;
+
+  const value = live
+    ? { main: usd(s.usdCents ?? 0), sub: bdtPaisa > 0 ? `≈ ${bdt(bdtPaisa)}` : 'USD & BDT', tone: '' }
+    : { main: '—', sub: 'USD & BDT', tone: 'is-empty' };
+  const target = goalPct > 0
+    ? {
+        main: goalLabel(goalPct),
+        sub: goalReached ? 'Goal reached' : goalBdtPaisa > 0 ? `${moneyShort('৳', goalBdtPaisa)} target` : 'Return target',
+        tone: goalReached ? 'is-up' : '',
+      }
+    : { main: '—', sub: 'Not set', tone: 'is-empty' };
+  const share = live
+    ? { main: String(holders), sub: friends > holders ? `of ${friends} friends` : 'Equity holders', tone: holders > 0 ? '' : 'is-empty' }
+    : { main: friends > 0 ? String(friends) : '—', sub: friends > 0 ? 'Friends added' : 'None yet', tone: friends > 0 ? '' : 'is-empty' };
+  const history = entries > 0
+    ? { main: String(entries), sub: 'Ledger entries', tone: '' }
+    : { main: '—', sub: live ? 'No entries yet' : 'Starts at lock', tone: 'is-empty' };
+
+  return [
+    { label: 'Live fund value', icon: 'trending-up', ...value },
+    { label: 'Fund target', icon: 'target', ...target },
+    { label: 'Share tracking', icon: 'users-round', ...share },
+    { label: 'Full history', icon: 'history', ...history },
+  ];
+}
+
+function authStatsInner(pv) {
+  return authStatsView(pv).map((x) => `<li class="auth-stat">
+    <div class="auth-stat-head"><span class="auth-stat-icon" aria-hidden="true">${icon(x.icon, 'w-3.5 h-3.5')}</span><span class="auth-stat-label">${esc(x.label)}</span></div>
+    <p class="auth-stat-value${x.tone ? ` ${x.tone}` : ''}">${esc(x.main)}</p>
+    <p class="auth-stat-sub${x.tone === 'is-up' ? ' is-up' : ''}">${esc(x.sub)}</p>
+  </li>`).join('');
+}
+
+function authScreen({ mode, options, error, busy, offline, notice, transition = '', draft = null, preview = null }) {
   const partners = options?.partners ?? [];
   const loginTab = mode !== 'signup';
-  const signupForm = partners.length === 0
-    ? `<div class="rounded-2xl bg-white border border-zinc-200/80 p-5 text-center">
-         <p class="text-sm font-semibold text-zinc-900">No open slots yet</p>
-         <p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">The admin hasn't added your name to the pool yet. Ask the admin to add you as an investor (or as an observer), then come back here.</p>
-         <button type="button" data-action="auth-refresh" class="mt-4 px-4 py-2 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-800 hover:bg-zinc-200">Refresh</button>
-       </div>`
-    : `<form data-form="signup" class="space-y-4" autocomplete="off">
-         <div>
-           <label class="ffx-label" for="su-who">Who are you?</label>
-           <select id="su-who" name="partnerId" class="ffx-input" required>
-             <option value="" disabled selected>Choose your name…</option>
-             ${partners.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}
+  const d = { login: draft?.login ?? {}, signup: draft?.signup ?? {} };
+  const errorHtml = error ? `<p class="auth-alert" role="alert">${esc(error)}</p>` : '';
+  const notices =
+    (options && options.adminReady === false ? `<div class="auth-alert auth-alert-warn">The server isn't fully set up yet. Ask the admin to finish the server secrets.</div>` : '') +
+    (notice ? `<div class="auth-alert auth-alert-info">${esc(notice)}</div>` : '');
+
+  const signupWho = partners.length
+    ? `<div>
+         <label class="ffx-label" for="su-who">Who are you? <span class="auth-optional">Optional</span></label>
+         <div class="auth-field">
+           <span class="auth-field-icon" aria-hidden="true">${icon('users-round', 'w-4 h-4')}</span>
+           <select id="su-who" name="partnerId" class="ffx-input auth-input auth-select">
+             <option value="">I'm not on the list yet — link me later</option>
+             ${partners.map((p) => `<option value="${esc(p.id)}" ${d.signup.partnerId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
            </select>
+           <span class="auth-field-caret" aria-hidden="true">${icon('chevron-down', 'w-4 h-4')}</span>
          </div>
-         <div>
-           <label class="ffx-label" for="su-user">Choose an ID</label>
-           <input id="su-user" name="username" class="ffx-input" type="text" inputmode="latin" autocapitalize="none" autocomplete="username" placeholder="e.g. safwan" minlength="2" maxlength="24" required />
-           <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">2–24 characters: letters, numbers, dot, dash, underscore. You'll log in with this.</p>
-         </div>
-         <div>
-           <label class="ffx-label" for="su-pass">Password</label>
-           <div class="relative">
-             <input id="su-pass" name="password" class="ffx-input pr-12" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" maxlength="128" required />
-             <button type="button" data-action="toggle-password" data-target="su-pass" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700" aria-label="Show password">${icon('eye', 'w-4 h-4')}</button>
-           </div>
-         </div>
-         <div>
-           <label class="ffx-label" for="su-sotp">Invite code (SOTP)</label>
-           <input id="su-sotp" name="sotp" class="ffx-input" type="password" autocomplete="off" placeholder="The secret code from the admin" required />
-           <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">Only the admin knows this code — ask them personally.</p>
-         </div>
-         ${error ? `<p class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3.5 py-2.5" role="alert">${esc(error)}</p>` : ''}
-         <button type="submit" ${busy ? 'disabled' : ''} class="w-full py-4 rounded-full bg-black text-white font-semibold text-sm hover:bg-zinc-800 active:scale-[0.98] transition shadow-lg shadow-black/15 disabled:opacity-60">${busy ? 'Creating your account…' : 'Create my account'}</button>
-       </form>`;
-
-  const loginForm = `<form data-form="login" class="space-y-4" autocomplete="off">
-      <div>
-        <label class="ffx-label" for="li-user">Your ID</label>
-        <input id="li-user" name="username" class="ffx-input" type="text" inputmode="latin" autocapitalize="none" autocomplete="username" placeholder="Your ID (admin: admin)" required />
-      </div>
-      <div>
-        <label class="ffx-label" for="li-pass">Password</label>
-        <div class="relative">
-          <input id="li-pass" name="password" class="ffx-input pr-12" type="password" autocomplete="current-password" placeholder="Your password" required />
-          <button type="button" data-action="toggle-password" data-target="li-pass" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700" aria-label="Show password">${icon('eye', 'w-4 h-4')}</button>
-        </div>
-        <div class="flex justify-end mt-2 px-1">
-          <button type="button" data-action="forgot" class="text-xs font-medium text-zinc-600 hover:underline">Forgot password?</button>
-        </div>
-      </div>
-      ${error ? `<p class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3.5 py-2.5" role="alert">${esc(error)}</p>` : ''}
-      <button type="submit" ${busy ? 'disabled' : ''} class="w-full mt-2 py-4 rounded-full bg-black text-white font-semibold text-sm hover:bg-zinc-800 active:scale-[0.98] transition shadow-lg shadow-black/15 disabled:opacity-60">${busy ? 'Logging in…' : 'Log in'}</button>
-    </form>`;
-
-  const body = offline
-    ? `<div class="rounded-3xl bg-white ios-shadow p-6 text-center">
-         <div class="w-12 h-12 rounded-full bg-zinc-100 flex items-center justify-center mx-auto mb-3 text-zinc-700">${icon('wifi-off', 'w-5 h-5')}</div>
-         <p class="text-sm font-semibold">Can't reach the server</p>
-         <p class="text-xs text-zinc-500 mt-1.5">Check your internet connection and try again.</p>
-         <button type="button" data-action="boot-retry" class="mt-4 px-5 py-2.5 rounded-full bg-black text-white text-xs font-semibold">Try again</button>
+         <p class="auth-hint">Already added by the admin? Pick your name to link your slot right away. Not listed? Leave it and link your name later.</p>
        </div>`
-    : `${(options && options.adminReady === false) ? `<div class="mb-4 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">The server isn't fully set up yet. Ask the admin to finish the server secrets.</div>` : ''}
-       ${notice ? `<div class="mb-4 text-xs text-zinc-700 bg-white border border-zinc-200 rounded-2xl px-4 py-3">${esc(notice)}</div>` : ''}
-       <div class="bg-zinc-200/70 p-1 rounded-full flex mb-6">
-         <button type="button" data-action="auth-mode" data-mode="login" class="flex-1 py-2.5 text-xs font-semibold rounded-full transition ${loginTab ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Log in</button>
-         <button type="button" data-action="auth-mode" data-mode="signup" class="flex-1 py-2.5 text-xs font-semibold rounded-full transition ${!loginTab ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Sign up</button>
-       </div>
-       ${loginTab ? loginForm : signupForm}`;
+    : `<div class="auth-note">
+         <span class="auth-note-icon" aria-hidden="true">${icon('user-plus', 'w-4 h-4')}</span>
+         <p><b>No names added yet — you can still sign up.</b> Create your account below. Once the admin adds your name in Fund setup, log in, choose it on the next screen and enter the invite code to link your slot.</p>
+       </div>`;
 
-  return `<div class="min-h-screen flex flex-col bg-[#f6f6f6]">
-    <div class="relative bg-black text-white pt-14 pb-20 px-8 shrink-0" style="border-bottom-left-radius: 65% 95px; border-bottom-right-radius: 100% 130px;">
-      <img src="logo/logo-white.png" alt="FFX" class="ffx-logo h-10" draggable="false" />
-      <p class="text-zinc-400 text-sm font-light mt-2 max-w-xs">All your joint investments in one place.</p>
+  const signupForm = `<form data-form="signup" class="auth-form" autocomplete="off">
+    ${notices}
+    ${signupWho}
+    <div>
+      <label class="ffx-label" for="su-user">Choose an ID</label>
+      <div class="auth-field">
+        <span class="auth-field-icon" aria-hidden="true">${icon('at-sign', 'w-4 h-4')}</span>
+        <input id="su-user" name="username" class="ffx-input auth-input" type="text" inputmode="latin" autocapitalize="none" autocomplete="username" placeholder="e.g. safwan" value="${esc(d.signup.username ?? '')}" minlength="2" maxlength="24" required />
+      </div>
+      <p class="auth-hint">2–24 characters: letters, numbers, dot, dash, underscore. You'll log in with this.</p>
     </div>
-    <div class="flex-1 w-full max-w-md mx-auto px-6 pt-7 pb-10 flex flex-col">
-      <h2 class="text-[26px] font-semibold text-zinc-900 tracking-tight mb-5">${loginTab ? 'Welcome back' : 'Create your account'}</h2>
-      ${body}
-      <div class="flex-1"></div>
-      <p class="text-center text-[11px] text-zinc-400 mt-8 leading-relaxed">Private pool · Friends only<br>Your password is never stored in this page.</p>
+    <div>
+      <label class="ffx-label" for="su-pass">Password</label>
+      <div class="auth-field">
+        <span class="auth-field-icon" aria-hidden="true">${icon('lock-keyhole', 'w-4 h-4')}</span>
+        <input id="su-pass" name="password" class="ffx-input auth-input auth-input-toggle" type="password" autocomplete="new-password" placeholder="At least 8 characters" value="${esc(d.signup.password ?? '')}" minlength="8" maxlength="128" required />
+        <button type="button" data-action="toggle-password" data-target="su-pass" class="auth-eye" aria-label="Show password">${icon('eye', 'w-4 h-4')}</button>
+      </div>
+    </div>
+    <div>
+      <label class="ffx-label" for="su-sotp">Invite code (SOTP)</label>
+      <div class="auth-field">
+        <span class="auth-field-icon" aria-hidden="true">${icon('key-round', 'w-4 h-4')}</span>
+        <input id="su-sotp" name="sotp" class="ffx-input auth-input" type="password" autocomplete="off" placeholder="The secret code from the admin" value="${esc(d.signup.sotp ?? '')}" required />
+      </div>
+      <p class="auth-hint">Only the admin knows this code — ask them personally.</p>
+    </div>
+    ${errorHtml}
+    <button type="submit" ${busy ? 'disabled' : ''} class="auth-cta">${busy
+      ? `<span class="auth-cta-inner">${icon('loader-2', 'w-4 h-4 animate-spin')} Creating your account…</span>`
+      : `<span class="auth-cta-inner"><span>Create my account</span>${icon('arrow-right', 'w-4 h-4 auth-cta-arrow')}</span>`}</button>
+  </form>`;
+
+  const loginForm = `<form data-form="login" class="auth-form" autocomplete="off">
+    ${notices}
+    <div>
+      <label class="ffx-label" for="li-user">Your ID</label>
+      <div class="auth-field">
+        <span class="auth-field-icon" aria-hidden="true">${icon('user-round', 'w-4 h-4')}</span>
+        <input id="li-user" name="username" class="ffx-input auth-input" type="text" inputmode="latin" autocapitalize="none" autocomplete="username" placeholder="Your ID" value="${esc(d.login.username ?? '')}" required />
+      </div>
+    </div>
+    <div>
+      <label class="ffx-label" for="li-pass">Password</label>
+      <div class="auth-field">
+        <span class="auth-field-icon" aria-hidden="true">${icon('lock-keyhole', 'w-4 h-4')}</span>
+        <input id="li-pass" name="password" class="ffx-input auth-input auth-input-toggle" type="password" autocomplete="current-password" placeholder="Your password" value="${esc(d.login.password ?? '')}" required />
+        <button type="button" data-action="toggle-password" data-target="li-pass" class="auth-eye" aria-label="Show password">${icon('eye', 'w-4 h-4')}</button>
+      </div>
+      <div class="flex justify-end mt-2 px-1">
+        <button type="button" data-action="forgot" class="auth-link">Forgot password?</button>
+      </div>
+    </div>
+    ${errorHtml}
+    <button type="submit" ${busy ? 'disabled' : ''} class="auth-cta">${busy
+      ? `<span class="auth-cta-inner">${icon('loader-2', 'w-4 h-4 animate-spin')} Logging in…</span>`
+      : `<span class="auth-cta-inner"><span>Log in</span>${icon('arrow-right', 'w-4 h-4 auth-cta-arrow')}</span>`}</button>
+  </form>`;
+
+  const offlineCard = `<div class="auth-offline">
+    <div class="w-12 h-12 rounded-full bg-zinc-100 flex items-center justify-center mx-auto mb-3 text-zinc-700">${icon('wifi-off', 'w-5 h-5')}</div>
+    <p class="text-sm font-semibold">Can't reach the server</p>
+    <p class="text-xs text-zinc-500 mt-1.5">Check your internet connection and try again.</p>
+    <button type="button" data-action="boot-retry" class="mt-4 px-5 py-2.5 rounded-full bg-black text-white text-xs font-semibold shadow-lg shadow-black/20 hover:bg-zinc-800 transition">Try again</button>
+  </div>`;
+
+  const tabs = `<div class="auth-tabs" data-mode="${loginTab ? 'login' : 'signup'}" role="tablist" aria-label="Log in or sign up">
+    <span class="auth-tab-pill" aria-hidden="true"></span>
+    <button type="button" role="tab" aria-selected="${loginTab}" data-action="auth-mode" data-mode="login" class="auth-tab ${loginTab ? 'is-active' : ''}">Log in</button>
+    <button type="button" role="tab" aria-selected="${!loginTab}" data-action="auth-mode" data-mode="signup" class="auth-tab ${!loginTab ? 'is-active' : ''}">Sign up</button>
+  </div>`;
+
+  const title = loginTab ? 'Welcome back' : 'Create your account';
+  const sub = loginTab
+    ? 'Log in with your ID and password to open the dashboard.'
+    : 'Sign up with the invite code from the admin — it takes less than a minute.';
+  const stageInner = offline ? offlineCard : `${loginTab ? loginForm : signupForm}`;
+  const shellClass = `auth-shell ${transition ? `auth-${transition}` : ''}`;
+
+  return `<div class="${shellClass}">
+    <div class="auth-frame ${loginTab ? 'is-login' : 'is-signup'}">
+      <aside class="auth-brand">
+        <span class="auth-orb auth-orb-4" aria-hidden="true"></span>
+        <span class="auth-orb auth-orb-2" aria-hidden="true"></span>
+        <span class="auth-brand-grid" aria-hidden="true"></span>
+        <div class="auth-brand-inner">
+          <div class="flex items-center justify-between gap-3">
+            <img src="logo/logo-white.png" alt="FFX" class="ffx-logo h-10" draggable="false" />
+            <span class="auth-live"><span class="auth-live-dot" aria-hidden="true"></span>Shared fund</span>
+          </div>
+          <p class="auth-tagline">All your joint investments in one place.</p>
+          <div class="auth-hero">
+            <div class="auth-hero-copy">
+              <h1>Track Joint Equity<br /><span>One Sharp View</span></h1>
+              <p>A private tracker for your group's shared fund. Track real-time valuations, individual equity splits, and an immutable share transfer ledger in one minimalist dashboard.</p>
+            </div>
+            <ul class="auth-stats" aria-label="Fund at a glance">${authStatsInner(preview)}</ul>
+            <div class="auth-preview" aria-hidden="true">
+              <div class="auth-preview-card">${authPreviewCardInner(preview)}</div>
+              <span class="auth-chip auth-chip-a"><span class="auth-chip-dot" aria-hidden="true"></span>Live share</span>
+              <span class="auth-chip auth-chip-b">$</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+      <main class="auth-panel">
+        <div class="auth-panel-inner">
+          ${offline ? '' : tabs}
+          <div class="auth-stage">
+            <h2 class="auth-title">${title}</h2>
+            ${offline ? '' : `<p class="auth-sub">${sub}</p>`}
+            ${stageInner}
+          </div>
+        </div>
+      </main>
     </div>
   </div>`;
 }
@@ -793,13 +1621,14 @@ function claimScreen({ user, options, error, busy, offline }) {
   const partners = options?.partners ?? [];
   const form = partners.length === 0
     ? `<div class="rounded-2xl bg-zinc-50 border border-zinc-200 p-5 text-center">
-         <p class="text-sm font-semibold">No open slot for you yet</p>
-         <p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">The admin hasn't added your name to this pool chapter yet. Ask the admin to add you, then refresh this page.</p>
-         <button type="button" data-action="claim-refresh" class="mt-4 px-4 py-2 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-800 hover:bg-zinc-200">Refresh</button>
+         <div class="w-11 h-11 rounded-full bg-white border border-zinc-200 flex items-center justify-center mx-auto mb-3 text-zinc-700">${icon('user-plus', 'w-5 h-5')}</div>
+         <p class="text-sm font-semibold">You're signed up — your name isn't on the list yet</p>
+         <p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">The admin hasn't added you to this fund chapter yet. Once they add your name in <b class="text-zinc-700">Fund setup</b>, it will appear here — pick it and enter the invite code (SOTP) to link your slot.</p>
+         <button type="button" data-action="claim-refresh" class="mt-4 px-5 py-2.5 rounded-full bg-black text-white text-xs font-semibold hover:bg-zinc-800 transition shadow-lg shadow-black/15">Refresh</button>
        </div>`
     : `<form data-form="claim" class="space-y-4" autocomplete="off">
          <div>
-           <label class="ffx-label" for="cl-who">Who are you in this pool?</label>
+           <label class="ffx-label" for="cl-who">Who are you in this fund?</label>
            <select id="cl-who" name="partnerId" class="ffx-input" required>
              <option value="" disabled selected>Choose your name…</option>
              ${partners.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}
@@ -821,7 +1650,7 @@ function claimScreen({ user, options, error, busy, offline }) {
           <button type="button" data-action="logout" class="chip-btn glass-dark text-zinc-200">${icon('lock', 'w-3 h-3')} Lock &amp; Exit</button>
         </div>
       </div>
-      <p class="text-zinc-400 text-sm font-light mt-3 max-w-xs">Hi ${esc(user.name)} — one quick step to join this pool.</p>
+      <p class="text-zinc-400 text-sm font-light mt-3 max-w-xs">Hi ${esc(user.name)} — one quick step to join this fund.</p>
     </div>
     <div class="flex-1 w-full max-w-md mx-auto px-6 pt-7 pb-10">
       <div class="bg-white rounded-3xl ios-shadow p-5 sm:p-6">
@@ -851,7 +1680,7 @@ function waitingScreen({ view }) {
       <div class="bg-white rounded-3xl ios-shadow p-6 text-center">
         ${avatarHtml({ id: u.partnerId, name: u.name }, view.avatars, 'w-16 h-16', 'text-lg mx-auto')}
         <h2 class="text-lg font-semibold mt-4">You're signed up, ${esc(u.name)}</h2>
-        <p class="text-xs text-zinc-500 mt-2 leading-relaxed">The pool is still being set up. The admin hasn't locked it yet — once they press <b>Lock</b>, the dashboard will appear here.</p>
+        <p class="text-xs text-zinc-500 mt-2 leading-relaxed">The fund is still being set up. The admin hasn't locked it yet — once they press <b>Lock</b>, the dashboard will appear here.</p>
         <div class="mt-4 inline-flex items-center gap-2 text-[11px] text-zinc-500 bg-zinc-50 border border-zinc-200 rounded-full px-3 py-1.5">
           ${icon('user', 'w-3 h-3')} ${esc(u.username)} · ${ROLE_LABEL[u.role] ?? u.role}
         </div>
@@ -885,7 +1714,11 @@ function setupScreen({ view, draft, error, busy, offline, archiveCount = 0 }) {
   try { rateMicros = Math.round(parseFloat(draft.rateText) * 1e6) || 0; } catch { /* ignore */ }
   try { startCents = Math.round(parseFloat(draft.startText) * 100) || 0; } catch { /* ignore */ }
   const startBdt = rateMicros > 0 && startCents > 0 ? Math.round((startCents * rateMicros) / 1e6) : 0;
-  const ready = partners.length > 0 && total > 0 && rateMicros > 0 && startCents > 0 && (parseInt(draft.goalText, 10) || 0) > 0;
+  // Goal = return % on the total invested. Draft preview only; the server derives the real targets.
+  const goalPctDraft = /^\d+$/.test(String(draft.goalText ?? '').trim()) ? Number(String(draft.goalText).trim()) : 0;
+  const goalDraft = goalPctDraft >= 1 && goalPctDraft <= GOAL_PCT_MAX ? goalTargets(total, goalPctDraft) : { profitPaisa: 0, targetPaisa: 0 };
+  const goalTextOk = goalPctDraft >= 1 && goalPctDraft <= GOAL_PCT_MAX;
+  const ready = partners.length > 0 && total > 0 && rateMicros > 0 && startCents > 0 && goalTextOk;
 
   return `<div class="min-h-screen bg-[#f6f6f6]">
     <div class="bg-black text-white px-5 md:px-8 pt-7 pb-9 rounded-b-[2rem]">
@@ -901,8 +1734,8 @@ function setupScreen({ view, draft, error, busy, offline, archiveCount = 0 }) {
             <button type="button" data-action="logout" class="chip-btn glass-dark text-zinc-200">${icon('lock', 'w-3 h-3')} Lock &amp; Exit</button>
           </div>
         </div>
-        <h2 class="text-3xl font-semibold tracking-tight mt-6">Pool setup</h2>
-        <p class="text-sm text-zinc-400 mt-1.5 max-w-lg">Enter the real numbers, add each friend and what they put in, then <b class="text-zinc-200">Lock</b> the pool. Nothing is pre-filled — everything here comes from you.</p>
+        <h2 class="text-3xl font-semibold tracking-tight mt-6">Fund setup</h2>
+        <p class="text-sm text-zinc-400 mt-1.5 max-w-lg">Enter the real numbers, add each friend and what they put in, then <b class="text-zinc-200">Lock</b> the fund. Nothing is pre-filled — everything here comes from you.</p>
       </div>
     </div>
 
@@ -913,24 +1746,27 @@ function setupScreen({ view, draft, error, busy, offline, archiveCount = 0 }) {
       <div class="bg-white rounded-3xl ios-shadow p-5 sm:p-6">
         <div class="flex items-center gap-2 mb-4">
           <span class="w-7 h-7 rounded-full bg-zinc-100 flex items-center justify-center text-zinc-700">${icon('settings-2', 'w-3.5 h-3.5')}</span>
-          <h3 class="text-[17px] font-semibold">Pool details</h3>
+          <h3 class="text-[17px] font-semibold">Fund details</h3>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="sm:col-span-2">
-            <label class="ffx-label" for="set-name">Pool name</label>
-            <input id="set-name" data-setup-field="name" class="ffx-input" type="text" maxlength="80" value="${esc(draft.nameText)}" placeholder="FFX Pool" />
+            <label class="ffx-label" for="set-name">Fund name</label>
+            <input id="set-name" data-setup-field="name" class="ffx-input" type="text" maxlength="80" value="${esc(draft.nameText)}" placeholder="FFX Fund" />
           </div>
           <div>
             <label class="ffx-label" for="set-rate">USD → BDT rate (৳ per $1)</label>
             <input id="set-rate" data-setup-field="rate" class="ffx-input tabular" type="text" inputmode="decimal" value="${esc(draft.rateText)}" placeholder="e.g. 133.15" />
           </div>
           <div>
-            <label class="ffx-label" for="set-start">Starting pool value ($)</label>
+            <label class="ffx-label" for="set-start">Starting fund value ($)</label>
             <input id="set-start" data-setup-field="start" class="ffx-input tabular" type="text" inputmode="decimal" value="${esc(draft.startText)}" placeholder="e.g. 56.90" />
           </div>
           <div>
-            <label class="ffx-label" for="set-goal">Goal (৳ total value)</label>
-            <input id="set-goal" data-setup-field="goal" class="ffx-input tabular" type="text" inputmode="decimal" value="${esc(draft.goalText)}" placeholder="e.g. 78300" />
+            <label class="ffx-label" for="set-goal">Goal (return % on invested)</label>
+            <div class="relative">
+              <input id="set-goal" data-setup-field="goal" class="ffx-input tabular !pr-9" type="text" inputmode="numeric" value="${esc(draft.goalText)}" placeholder="e.g. 1000" autocomplete="off" />
+              <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-400 pointer-events-none">%</span>
+            </div>
           </div>
           <div class="flex items-end">
             <div class="w-full rounded-2xl bg-zinc-50 border border-zinc-200 px-4 py-3">
@@ -939,7 +1775,12 @@ function setupScreen({ view, draft, error, busy, offline, archiveCount = 0 }) {
             </div>
           </div>
         </div>
-        <p class="text-[11px] text-zinc-400 mt-3">Changes save by themselves when you leave a field. The rate is used to convert the pool's USD value into ৳; you can change it later too.</p>
+        <div class="mt-4 rounded-2xl bg-zinc-50 border border-zinc-100 px-4 py-3 text-[11px] leading-relaxed text-zinc-500 tabular">
+          ${goalDraft.targetPaisa > 0
+    ? `<span class="text-zinc-700 font-semibold">${goalLabel(goalPctDraft)} goal</span> on ${bdt(total)} invested → <b class="text-zinc-800">${bdt(goalDraft.profitPaisa)}</b> profit target · <b class="text-zinc-800">${bdt(goalDraft.targetPaisa)}</b> target value`
+    : 'Goal is the return % you want on the total invested. Target value = invested + (invested × goal% ÷ 100). E.g. ৳10,000 at 1000% → ৳100,000 profit, ৳110,000 target.'}
+        </div>
+        <p class="text-[11px] text-zinc-400 mt-3">Changes save by themselves when you leave a field. The rate is used to convert the fund's USD value into ৳; you can change it later too.</p>
       </div>
 
       <div class="bg-white rounded-3xl ios-shadow p-5 sm:p-6">
@@ -972,15 +1813,15 @@ function setupScreen({ view, draft, error, busy, offline, archiveCount = 0 }) {
         <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
           <div><dt class="text-[11px] text-zinc-400">Investors</dt><dd class="font-semibold mt-0.5">${partners.length}</dd></div>
           <div><dt class="text-[11px] text-zinc-400">Total invested</dt><dd class="font-semibold mt-0.5 tabular">${bdt(total)}</dd></div>
-          <div><dt class="text-[11px] text-zinc-400">Starting pool value</dt><dd class="font-semibold mt-0.5 tabular">${startCents > 0 ? usd(startCents) : '—'}${startBdt > 0 ? ` <span class="text-zinc-400 font-normal">≈ ${bdt(startBdt)}</span>` : ''}</dd></div>
-          <div><dt class="text-[11px] text-zinc-400">Goal</dt><dd class="font-semibold mt-0.5 tabular">${draft.goalText ? bdt(Math.round((parseFloat(draft.goalText) || 0) * 100)) : '—'}</dd></div>
+          <div><dt class="text-[11px] text-zinc-400">Starting fund value</dt><dd class="font-semibold mt-0.5 tabular">${startCents > 0 ? usd(startCents) : '—'}${startBdt > 0 ? ` <span class="text-zinc-400 font-normal">≈ ${bdt(startBdt)}</span>` : ''}</dd></div>
+          <div><dt class="text-[11px] text-zinc-400">Goal</dt><dd class="font-semibold mt-0.5 tabular">${goalTextOk ? goalLabel(goalPctDraft) : '—'}</dd>${goalDraft.targetPaisa > 0 ? `<dd class="text-[11px] text-zinc-400 tabular mt-1">${bdt(goalDraft.profitPaisa)} profit → ${bdt(goalDraft.targetPaisa)} target value</dd>` : ''}</div>
         </dl>
         <div class="mt-5 rounded-2xl glass-dark p-3.5 text-[11px] text-zinc-300 leading-relaxed flex gap-2.5">
           ${icon('info', 'w-4 h-4 shrink-0 mt-0.5 text-zinc-400')}
           <span><b class="text-white">Locking is one-way.</b> After Lock, investors and invested amounts become read-only. Nobody can add money or join as an investor — a share can only move between friends by a transfer.</span>
         </div>
-        <button type="button" data-action="open-modal" data-modal="lock" ${(!ready || busy) ? 'disabled' : ''} class="mt-5 w-full py-4 rounded-full bg-white text-black font-semibold text-sm hover:bg-zinc-200 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed">${icon('lock', 'w-4 h-4 inline mr-1.5 -mt-0.5')} Lock the pool…</button>
-        ${!ready ? `<p class="text-[11px] text-zinc-500 text-center mt-2.5">Fill in the rate, starting value, goal and at least one investor first.</p>` : ''}
+        <button type="button" data-action="open-modal" data-modal="lock" ${(!ready || busy) ? 'disabled' : ''} class="mt-5 w-full py-4 rounded-full bg-white text-black font-semibold text-sm hover:bg-zinc-200 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed">${icon('lock', 'w-4 h-4 inline mr-1.5 -mt-0.5')} Lock the fund…</button>
+        ${!ready ? `<p class="text-[11px] text-zinc-500 text-center mt-2.5">Fill in the rate, starting value, goal % and at least one investor first.</p>` : ''}
       </div>
     </div>
   </div>`;
@@ -1049,12 +1890,12 @@ function describeEvent(ev, partners) {
   const nm = (id) => nameOf(partners, id);
   switch (ev.type) {
     case 'lock':
-      return { title: 'Pool locked', sub: ev.note ? `Note: ${ev.note}` : 'Setup frozen — the pool became active', right: '', rightTone: '' };
+      return { title: 'Fund locked', sub: ev.note ? `Note: ${ev.note}` : 'Setup frozen — the fund became active', right: '', rightTone: '' };
     case 'initial':
       return { title: `${nm(ev.partnerId)} invested`, sub: 'Opening share at Lock', right: bdt(ev.amountPaisa, { plus: true }), rightTone: 'text-emerald-600' };
     case 'valuation':
       return {
-        title: ev.opening ? 'Opening pool value' : 'Pool value updated',
+        title: ev.opening ? 'Opening fund value' : 'Fund value updated',
         sub: `${usd(ev.usdCents)} · ৳${(ev.rateMicros / 1e6)} per $1${ev.note ? ` · ${ev.note}` : ''}`,
         right: usd(ev.usdCents),
         rightTone: 'text-zinc-900',
@@ -1062,18 +1903,22 @@ function describeEvent(ev, partners) {
     case 'rate':
       return { title: 'USD → BDT rate changed', sub: `New rate ৳${plainRate(ev.rateMicros)} per $1${ev.note ? ` · ${ev.note}` : ''}`, right: `৳${plainRate(ev.rateMicros)}`, rightTone: 'text-zinc-900' };
     case 'goal':
-      return { title: 'Goal changed', sub: `New target for the pool's ৳ value${ev.note ? ` · ${ev.note}` : ''}`, right: bdt(ev.goalBdtPaisa), rightTone: 'text-zinc-900' };
+      if (ev.goalPct > 0) {
+        return { title: 'Goal changed', sub: `New return target on the money invested${ev.note ? ` · ${ev.note}` : ''}`, right: goalLabel(ev.goalPct), rightTone: 'text-zinc-900' };
+      }
+      // Archived events from before the % rule stored a ৳ target directly.
+      return { title: 'Goal changed', sub: `New target for the fund's ৳ value${ev.note ? ` · ${ev.note}` : ''}`, right: ev.goalBdtPaisa ? bdt(ev.goalBdtPaisa) : '', rightTone: 'text-zinc-900' };
     case 'partner':
       return { title: `${ev.name} added as a partner`, sub: 'Observer slot — no share yet; they can buy in later', right: '0%', rightTone: 'text-zinc-500' };
     case 'transfer':
       return {
         title: `${nm(ev.sellerId)} → ${nm(ev.buyerId)}`,
-        sub: `${nm(ev.sellerId)} sold ${pct(ev.percentMicros)} of the pool · paid ${bdt(ev.pricePaidPaisa)} · realized ${bdt(ev.realizedPaisa, { plus: true })}${ev.note ? ` · ${ev.note}` : ''}`,
+        sub: `${nm(ev.sellerId)} sold ${pct(ev.percentMicros)} of the fund · paid ${bdt(ev.pricePaidPaisa)} · realized ${bdt(ev.realizedPaisa, { plus: true })}${ev.note ? ` · ${ev.note}` : ''}`,
         right: pct(ev.percentMicros),
         rightTone: 'text-zinc-900',
       };
     case 'end':
-      return { title: 'Pool ended', sub: ev.note ? `Note: ${ev.note}` : 'Final value frozen — the pool is read-only', right: '', rightTone: '' };
+      return { title: 'Fund ended', sub: ev.note ? `Note: ${ev.note}` : 'Final value frozen — the fund is read-only', right: '', rightTone: '' };
     default:
       return { title: ev.type, sub: '', right: '', rightTone: '' };
   }
@@ -1135,9 +1980,12 @@ function dashboardTab(v, o) {
   const st = STATUS[p.status] ?? STATUS.setup;
   const hv = heroValue(p, currency);
   const me = { id: v.user.partnerId ?? 'me', name: v.user.name };
-  const pl = p.bdtPaisa - p.totalWeightPaisa;
-  let plPctMicros = null;
-  if (p.totalWeightPaisa > 0) plPctMicros = Number((BigInt(pl) * 100000000n) / BigInt(p.totalWeightPaisa));
+  // Whole-account P/L vs invested. The server derives these (same numbers the
+  // login preview card shows); the local fallback only covers an older API.
+  const pl = p.pnlBdtPaisa ?? (p.bdtPaisa - p.totalWeightPaisa);
+  const plPctMicros = p.pnlPercentMicros !== undefined
+    ? p.pnlPercentMicros
+    : (p.totalWeightPaisa > 0 ? Number((BigInt(pl) * 100000000n) / BigInt(p.totalWeightPaisa)) : null);
   // goalProgressMicros is a fraction × 1e6 (1,000,000 = 100%), so the bar
   // width in % is micros / 10,000, capped at 100%.
   const goalBarPct = Math.max(0, Math.min(p.goalProgressMicros / 10_000, 100));
@@ -1150,7 +1998,7 @@ function dashboardTab(v, o) {
            <span class="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">${icon('flag', 'w-4 h-4')}</span>
            <div class="min-w-0 flex-1">
              <p class="text-sm font-semibold text-amber-950">This chapter has ended</p>
-             <p class="text-xs text-amber-900/80 mt-1 leading-relaxed">Every number here is final and read-only. ${isAdmin ? 'Reset in Pool admin to start a new chapter — this one is kept in the Archive.' : 'The admin can start a new chapter; this one stays in the Archive.'}</p>
+             <p class="text-xs text-amber-900/80 mt-1 leading-relaxed">Every number here is final and read-only. ${isAdmin ? 'Reset in Fund admin to start a new chapter — this one is kept in the Archive.' : 'The admin can start a new chapter; this one stays in the Archive.'}</p>
              ${isAdmin ? `<div class="flex flex-wrap gap-2 mt-3">
                <button type="button" data-action="open-modal" data-modal="reset" class="chip-btn bg-black text-white hover:bg-zinc-800">${icon('rotate-ccw', 'w-3.5 h-3.5')} Reset &amp; new chapter</button>
                <button type="button" data-action="tab" data-tab="ledger" data-sub="archive" class="chip-btn bg-white border border-amber-200 text-amber-900">${icon('archive', 'w-3.5 h-3.5')} View archive</button>
@@ -1167,7 +2015,7 @@ function dashboardTab(v, o) {
     ['open-transfer', 'arrow-left-right', 'Transfer'],
     ['open-modal', 'trending-up', 'Update value', 'value'],
     ['open-modal', 'user-plus', 'Add partner', 'partner'],
-    ['tab', 'shield-check', 'Pool admin', null, 'admin'],
+    ['tab', 'shield-check', 'Fund admin', null, 'admin'],
   ].map(([action, ic, label, modal, tab]) => `<button type="button" data-action="${action}" ${modal ? `data-modal="${modal}"` : ''} ${tab ? `data-tab="${tab}"` : ''} class="flex flex-col items-center gap-2 group">
         <span class="w-12 h-12 rounded-2xl bg-white ios-shadow flex items-center justify-center text-zinc-900 group-hover:bg-black group-hover:text-white transition">${icon(ic, 'w-5 h-5')}</span>
         <span class="text-[11px] font-medium text-zinc-700">${label}</span>
@@ -1176,7 +2024,7 @@ function dashboardTab(v, o) {
   }
 
   const strip = v.partners.length === 0 ? '' : `<div>
-    <p class="text-[11px] font-semibold text-zinc-500 mb-3">Everyone in the pool</p>
+    <p class="text-[11px] font-semibold text-zinc-500 mb-3">Everyone in the fund</p>
     <div class="flex items-start gap-4 overflow-x-auto no-scrollbar pb-1">
       ${v.partners.map((x) => `<button type="button" data-action="tab" data-tab="analytics" class="flex flex-col items-center gap-1.5 w-[64px] shrink-0">
         ${avatarHtml(x, v.avatars, 'w-12 h-12', 'text-sm')}
@@ -1249,7 +2097,7 @@ function dashboardTab(v, o) {
       </div>
 
       <div class="mt-5">
-        <p class="text-[11px] text-zinc-400 font-medium mb-1">Total pool value</p>
+        <p class="text-[11px] text-zinc-400 font-medium mb-1">Total fund value</p>
         ${hv.big}
         ${hv.sub}
         <p class="text-[11px] text-zinc-400 mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -1260,9 +2108,12 @@ function dashboardTab(v, o) {
       </div>
 
       <div class="glass-dark rounded-2xl p-4 mt-5">
-        <div class="flex items-center justify-between text-xs mb-2">
-          <span class="text-zinc-400 font-medium">Goal progress</span>
-          <span class="font-semibold text-white tabular">${p.goalBdtPaisa > 0 ? (p.goalReached ? 'Goal reached 🎉' : goalPct(p.goalProgressMicros)) : 'No goal'}</span>
+        <div class="flex items-center justify-between text-xs mb-2 gap-3">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="text-zinc-400 font-medium">Goal progress</span>
+            ${p.goalBdtPaisa > 0 ? `<span class="px-2 py-0.5 rounded-full bg-white/10 text-white text-[10px] font-semibold tabular shrink-0">${goalLabel(p.goalPct)} goal</span>` : ''}
+          </span>
+          <span class="font-semibold text-white tabular shrink-0">${p.goalBdtPaisa > 0 ? (p.goalReached ? 'Goal reached 🎉' : goalProgressPct(p.goalProgressMicros)) : 'No goal'}</span>
         </div>
         <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
           <div class="h-full ${p.goalReached ? 'bg-emerald-400' : 'bg-white'} rounded-full transition-all duration-700" style="width: ${p.goalBdtPaisa > 0 ? Math.max(goalBarPct, 1.5) : 0}%"></div>
@@ -1271,10 +2122,11 @@ function dashboardTab(v, o) {
           <span class="tabular">${p.goalBdtPaisa > 0 ? `<b class="text-zinc-200">${bdt(p.bdtPaisa)}</b> of ${bdt(p.goalBdtPaisa)}` : 'The admin has not set a goal yet'}</span>
           <span class="tabular shrink-0">${p.goalBdtPaisa > 0 ? (p.goalReached ? '' : `${bdt(remaining)} to go`) : ''}</span>
         </div>
+        ${p.goalBdtPaisa > 0 ? `<p class="text-[10px] text-zinc-500 mt-1.5 tabular">Profit target <b class="text-zinc-300">${bdt(p.goalProfitBdtPaisa ?? 0)}</b> on ${bdt(p.totalInvestedPaisa ?? p.totalWeightPaisa)} invested${currency === 'USD' && p.goalUsdCents > 0 ? ` · ${usd(p.goalUsdCents)} target` : ''}</p>` : ''}
       </div>
 
       <div class="flex flex-wrap gap-2 mt-4 text-[10px] text-zinc-300">
-        <span class="px-2.5 py-1.5 rounded-full glass-dark">1% of pool = <b class="text-white tabular">${bdt(p.pricePerPercentBdtPaisa)}</b></span>
+        <span class="px-2.5 py-1.5 rounded-full glass-dark">1% of fund = <b class="text-white tabular">${bdt(p.pricePerPercentBdtPaisa)}</b></span>
         <span class="px-2.5 py-1.5 rounded-full glass-dark">$1 = <b class="text-white tabular">৳${plainRate(p.rateMicros)}</b></span>
         ${lastVal ? `<span class="px-2.5 py-1.5 rounded-full glass-dark">Value updated <b class="text-white">${fmtRelative(lastVal.at)}</b></span>` : ''}
       </div>
@@ -1293,7 +2145,7 @@ function dashboardTab(v, o) {
       </div>
       ${observersHtml}
       ${activityHtml}
-      ${!v.canSeeLedger ? `<p class="text-[11px] text-zinc-400 text-center leading-relaxed px-4">You're an Observer: you can see the pool value, goal, holders and charts. The share ledger and archive are visible to investors and the admin.</p>` : ''}
+      ${!v.canSeeLedger ? `<p class="text-[11px] text-zinc-400 text-center leading-relaxed px-4">You're an Observer: you can see the fund value, goal, holders and charts. The share ledger and archive are visible to investors and the admin.</p>` : ''}
     </div>
   </div>`;
 }
@@ -1311,7 +2163,7 @@ function archiveDetails(a) {
           <div><p class="text-[10px] text-zinc-500">Final value</p><p class="font-semibold tabular mt-0.5">${bdt(sp.bdtPaisa)}</p><p class="text-[10px] text-zinc-400 tabular">${usd(sp.usdCents)}</p></div>
           <div><p class="text-[10px] text-zinc-500">Invested</p><p class="font-semibold tabular mt-0.5">${bdt(sp.totalWeightPaisa)}</p></div>
           <div><p class="text-[10px] text-zinc-500">P/L of holders</p><p class="font-semibold tabular mt-0.5 ${pnlTone(sp.holdersPnlBdtPaisa)}">${bdt(sp.holdersPnlBdtPaisa, { plus: true })}</p></div>
-          <div><p class="text-[10px] text-zinc-500">Goal</p><p class="font-semibold tabular mt-0.5">${sp.goalBdtPaisa > 0 ? bdt(sp.goalBdtPaisa) : '—'}</p></div>
+          <div><p class="text-[10px] text-zinc-500">Goal</p><p class="font-semibold tabular mt-0.5">${sp.goalBdtPaisa > 0 ? bdt(sp.goalBdtPaisa) : '—'}</p>${sp.goalBdtPaisa > 0 && sp.goalPct > 0 ? `<p class="text-[10px] text-zinc-400 tabular">${goalLabel(sp.goalPct)} return target</p>` : ''}</div>
         </div>
         <div class="mt-3 space-y-2">
           ${d.summary.partners.map((x) => `<div class="flex items-center justify-between gap-3 text-xs">
@@ -1365,7 +2217,7 @@ function ledgerTab(v, o) {
   } else if (archives.error) {
     content = `<div class="bg-white rounded-3xl ios-shadow p-8 text-center"><p class="text-sm text-rose-600">${esc(archives.error)}</p><button type="button" data-action="load-archives" class="mt-3 chip-btn bg-black text-white">Try again</button></div>`;
   } else if (archives.list.length === 0) {
-    content = `<div class="bg-white rounded-3xl ios-shadow p-8 text-center"><p class="text-sm font-semibold">No archived chapters yet</p><p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">When the admin ends a pool and resets, the finished chapter is kept here — every event and the final summary.</p></div>`;
+    content = `<div class="bg-white rounded-3xl ios-shadow p-8 text-center"><p class="text-sm font-semibold">No archived chapters yet</p><p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">When the admin ends a fund and resets, the finished chapter is kept here — every event and the final summary.</p></div>`;
   } else {
     content = `<div class="space-y-3">${archives.list.map((a) => archiveCard(a, o.archiveOpenId)).join('')}</div>`;
   }
@@ -1386,7 +2238,7 @@ function ledgerTab(v, o) {
       <button type="button" data-action="ledger-sub" data-sub="archive" class="flex-1 py-2 text-xs font-semibold rounded-full transition ${sub === 'archive' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Archive${esc(archLabel)}</button>
     </div>
     ${content}
-    <p class="text-[11px] text-zinc-400 text-center pb-2">Each entry has its date, time and reference number. Transfers show the % of the pool moved, the price paid and the seller's realized result.</p>
+    <p class="text-[11px] text-zinc-400 text-center pb-2">Each entry has its date, time and reference number. Transfers show the % of the fund moved, the price paid and the seller's realized result.</p>
   </div>`;
 }
 
@@ -1424,8 +2276,8 @@ function analyticsTab(v, o) {
     <div class="bg-white rounded-3xl ios-shadow p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
-          <h3 class="text-[15px] font-semibold">Pool value over time</h3>
-          <p class="text-[11px] text-zinc-500 mt-0.5">In ৳ · each point is a value entry · dashed line = goal</p>
+          <h3 class="text-[15px] font-semibold">Fund value over time</h3>
+          <p class="text-[11px] text-zinc-500 mt-0.5">In ৳ · each point is a value entry · dashed line = goal target value</p>
         </div>
         <div class="flex items-center gap-2">
           <div class="bg-zinc-100 p-1 rounded-full flex">
@@ -1436,14 +2288,14 @@ function analyticsTab(v, o) {
       </div>
       ${isEmpty
     ? `<div class="rounded-2xl bg-zinc-50 border border-zinc-100 py-14 text-center"><p class="text-sm font-semibold">No value entries yet</p><p class="text-xs text-zinc-500 mt-1">The chart starts with the opening value at Lock.</p></div>`
-    : `<div class="chart-box"><canvas id="valueChart" aria-label="Pool value chart"></canvas></div>
+    : `<div class="chart-box"><canvas id="valueChart" aria-label="Fund value chart"></canvas></div>
          <p id="chart-empty-note" class="hidden text-xs text-zinc-500 text-center py-10">No value entries in this range — try “All”.</p>`}
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
       <div class="bg-white rounded-3xl ios-shadow p-4 sm:p-5 lg:col-span-2">
         <h3 class="text-[15px] font-semibold">Equity split</h3>
-        <p class="text-[11px] text-zinc-500 mt-0.5 mb-2">Who owns how much of the pool today</p>
+        <p class="text-[11px] text-zinc-500 mt-0.5 mb-2">Who owns how much of the fund today</p>
         ${v.holders.length === 0
     ? `<p class="text-xs text-zinc-500 py-10 text-center">No holders.</p>`
     : `<div class="chart-box-doughnut"><canvas id="equityChart" aria-label="Equity doughnut"></canvas></div>
@@ -1460,7 +2312,7 @@ function analyticsTab(v, o) {
       <div class="bg-white rounded-3xl ios-shadow p-4 sm:p-5 lg:col-span-3">
         <div class="flex items-center justify-between gap-3 mb-1">
           <h3 class="text-[15px] font-semibold">Holder numbers</h3>
-          <span class="text-[11px] text-zinc-400 tabular">Pool ${bdt(p.bdtPaisa)}</span>
+          <span class="text-[11px] text-zinc-400 tabular">Fund ${bdt(p.bdtPaisa)}</span>
         </div>
         <div class="overflow-x-auto no-scrollbar -mx-1 px-1">
           <table class="w-full min-w-[560px] border-collapse">
@@ -1525,7 +2377,7 @@ function adminTab(v, o) {
   return `<div class="anim-fade-in max-w-5xl mx-auto px-5 md:px-8 pt-6 space-y-5">
     <div class="flex items-start justify-between gap-3">
       <div>
-        <h2 class="text-[26px] font-semibold tracking-tight leading-none">Pool admin</h2>
+        <h2 class="text-[26px] font-semibold tracking-tight leading-none">Fund admin</h2>
         <p class="text-xs text-zinc-500 mt-1.5">Chapter ${esc(p.id ?? '—')} · ${esc(p.name)} · <span class="font-semibold text-zinc-700">${(STATUS[status] ?? STATUS.setup).label}</span></p>
       </div>
       <button type="button" data-action="logout" class="md:hidden chip-btn bg-white border border-zinc-200 text-zinc-700 shrink-0">${icon('lock', 'w-3 h-3')} Exit</button>
@@ -1535,13 +2387,13 @@ function adminTab(v, o) {
       <div class="flex flex-wrap items-center gap-2 text-[11px]">
         <span class="px-2.5 py-1.5 rounded-full bg-zinc-100 tabular">Value <b class="font-semibold">${usd(p.usdCents)}</b> · ${bdt(p.bdtPaisa)}</span>
         <span class="px-2.5 py-1.5 rounded-full bg-zinc-100 tabular">Rate <b class="font-semibold">৳${plainRate(p.rateMicros)}</b> / $1</span>
-        <span class="px-2.5 py-1.5 rounded-full bg-zinc-100 tabular">Goal <b class="font-semibold">${p.goalBdtPaisa > 0 ? bdt(p.goalBdtPaisa) : '—'}</b></span>
+        <span class="px-2.5 py-1.5 rounded-full bg-zinc-100 tabular">Goal <b class="font-semibold">${p.goalBdtPaisa > 0 ? `${goalLabel(p.goalPct)} · ${bdt(p.goalBdtPaisa)}` : '—'}</b></span>
         <span class="px-2.5 py-1.5 rounded-full bg-zinc-100 tabular">Value entries <b class="font-semibold">${p.valuationCount}</b></span>
       </div>
       ${actionBtns}
       ${status === 'active' ? `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <p class="text-[11px] text-zinc-500 leading-relaxed">Ending freezes the pool and shows the final summary. It cannot be undone.</p>
-        <button type="button" data-action="open-modal" data-modal="end" class="chip-btn bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 px-4 py-2.5 shrink-0 justify-center">${icon('flag', 'w-3.5 h-3.5')} End pool…</button>
+        <p class="text-[11px] text-zinc-500 leading-relaxed">Ending freezes the fund and shows the final summary. It cannot be undone.</p>
+        <button type="button" data-action="open-modal" data-modal="end" class="chip-btn bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 px-4 py-2.5 shrink-0 justify-center">${icon('flag', 'w-3.5 h-3.5')} End fund…</button>
       </div>` : `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
         <p class="text-[11px] text-zinc-500 leading-relaxed">Start a new chapter: fresh setup, empty investors. This chapter moves to the Archive. Friends keep their logins and link to their new slot with the invite code.</p>
         <button type="button" data-action="open-modal" data-modal="reset" class="chip-btn bg-black text-white hover:bg-zinc-800 px-4 py-2.5 shrink-0 justify-center">${icon('rotate-ccw', 'w-3.5 h-3.5')} Reset &amp; start new chapter…</button>
@@ -1650,7 +2502,7 @@ function lockModal(S) {
       <span class="text-right shrink-0 tabular"><b class="text-xs font-semibold">${bdt(x.draftedInvestedPaisa ?? 0)}</b> <span class="text-[11px] text-zinc-500">${pct(x.pctMicros)}</span></span>
     </div>`).join('');
   return shell(form(S, `
-    ${head('Lock the pool?', 'Check everything once more — this cannot be undone.')}
+    ${head('Lock the fund?', 'Check everything once more — this cannot be undone.')}
     ${errorBox(S.modalError)}
     ${S.offline ? offlineNote() : ''}
     <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5">
@@ -1661,14 +2513,14 @@ function lockModal(S) {
     <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 mt-3 grid grid-cols-3 gap-3 text-xs">
       <div><p class="text-[10px] text-zinc-500">Starting value</p><p class="font-semibold tabular mt-0.5">${usd(p.startUsdCents)}</p><p class="text-[10px] text-zinc-400 tabular">${bdt(p.bdtPaisa)}</p></div>
       <div><p class="text-[10px] text-zinc-500">Rate</p><p class="font-semibold tabular mt-0.5">৳${plainRate(p.rateMicros)}</p></div>
-      <div><p class="text-[10px] text-zinc-500">Goal</p><p class="font-semibold tabular mt-0.5">${bdt(p.goalBdtPaisa)}</p></div>
+      <div><p class="text-[10px] text-zinc-500">Goal</p><p class="font-semibold tabular mt-0.5">${p.goalPct > 0 ? goalLabel(p.goalPct) : '—'}</p><p class="text-[10px] text-zinc-400 tabular">${p.goalBdtPaisa > 0 ? `${bdt(p.goalBdtPaisa)} target value` : ''}</p></div>
     </div>
     <div class="mt-3 rounded-2xl bg-rose-50 border border-rose-100 p-3.5 text-[11px] text-rose-800 leading-relaxed flex gap-2.5">
       ${icon('alert-triangle', 'w-4 h-4 shrink-0 mt-0.5')}
       <span><b>One-way.</b> After Lock, investors and amounts are read-only. No money can be added and nobody new can join as an investor — shares only move between friends by a transfer.</span>
     </div>
     ${noteField(S, 'Optional note for this lock…')}
-    ${submitBtn(S, 'Yes, lock the pool')}
+    ${submitBtn(S, 'Yes, lock the fund')}
   `));
 }
 
@@ -1676,7 +2528,7 @@ function investorModal(S) {
   const d = S.modalDraft;
   const editing = !!d.id;
   return shell(form(S, `
-    ${head(editing ? 'Edit investor' : 'Add investor', editing ? 'Change the name or the amount they put in.' : 'Add a friend and what they put into the pool (in ৳).')}
+    ${head(editing ? 'Edit investor' : 'Add investor', editing ? 'Change the name or the amount they put in.' : 'Add a friend and what they put into the fund (in ৳).')}
     ${errorBox(S.modalError)}
     ${S.offline ? offlineNote() : ''}
     <div class="space-y-4">
@@ -1687,7 +2539,7 @@ function investorModal(S) {
       <div>
         <label class="ffx-label" for="md-amount">Invested amount (৳)</label>
         <input id="md-amount" name="amount" class="ffx-input tabular" type="text" inputmode="decimal" placeholder="e.g. 3050" value="${esc(d.amountText ?? '')}" required />
-        <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">Their share % at Lock = this ৳ ÷ total invested ৳. You can change it until the pool is locked.</p>
+        <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">Their share % at Lock = this ৳ ÷ total invested ৳. You can change it until the fund is locked.</p>
       </div>
     </div>
     ${submitBtn(S, editing ? 'Save changes' : 'Add investor')}
@@ -1708,7 +2560,7 @@ function valueModal(S) {
   const p = S.view.pool;
   const isBdt = d.mode === 'bdt';
   return shell(form(S, `
-    ${head('Update pool value', 'Type today\'s total pool value. Each entry is kept in the history — nothing is overwritten.')}
+    ${head('Update fund value', 'Type today\'s total fund value. Each entry is kept in the history — nothing is overwritten.')}
     ${errorBox(S.modalError)}
     ${S.offline ? offlineNote() : ''}
     <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 mb-4 flex items-center justify-between gap-3 text-xs">
@@ -1719,7 +2571,7 @@ function valueModal(S) {
       <button type="button" data-action="md-value-mode" data-mode="usd" class="flex-1 py-2 text-xs font-semibold rounded-full transition ${!isBdt ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Enter in $ (USD)</button>
       <button type="button" data-action="md-value-mode" data-mode="bdt" class="flex-1 py-2 text-xs font-semibold rounded-full transition ${isBdt ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500'}">Enter in ৳ (BDT)</button>
     </div>
-    <label class="ffx-label" for="md-value">${isBdt ? 'Pool value today (৳)' : 'Pool value today ($)'}</label>
+    <label class="ffx-label" for="md-value">${isBdt ? 'Fund value today (৳)' : 'Fund value today ($)'}</label>
     <div class="relative">
       <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-500">${isBdt ? '৳' : '$'}</span>
       <input id="md-value" name="value" class="ffx-input tabular !pl-9" type="text" inputmode="decimal" placeholder="${isBdt ? 'e.g. 48700' : 'e.g. 365.70'}" value="${esc(d.valueText ?? '')}" autocomplete="off" autofocus />
@@ -1734,7 +2586,7 @@ function rateModal(S) {
   const d = S.modalDraft;
   const p = S.view.pool;
   return shell(form(S, `
-    ${head('Set USD → BDT rate', 'The rate converts the pool\'s $ value into ৳. Past value entries keep the rate they were recorded with.')}
+    ${head('Set USD → BDT rate', 'The rate converts the fund\'s $ value into ৳. Past value entries keep the rate they were recorded with.')}
     ${errorBox(S.modalError)}
     ${S.offline ? offlineNote() : ''}
     <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 mb-4 text-xs flex items-center justify-between">
@@ -1754,19 +2606,22 @@ function rateModal(S) {
 function goalModal(S) {
   const d = S.modalDraft;
   const p = S.view.pool;
+  const invested = p.totalInvestedPaisa ?? p.totalWeightPaisa ?? 0;
   return shell(form(S, `
-    ${head('Set goal', 'One ৳ target for the pool\'s total value. Progress = pool ৳ ÷ goal.')}
+    ${head('Set goal', 'Goal is a return % on the total invested. Target value = invested + (invested × goal% ÷ 100) — e.g. ৳10,000 at 1000% → ৳100,000 profit, ৳110,000 target.')}
     ${errorBox(S.modalError)}
     ${S.offline ? offlineNote() : ''}
     <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 mb-4 text-xs flex items-center justify-between gap-3">
-      <span class="text-zinc-500">Current goal</span><span class="font-semibold tabular">${p.goalBdtPaisa > 0 ? `${bdt(p.goalBdtPaisa)} (${goalPct(p.goalProgressMicros)})` : 'Not set'}</span>
+      <span class="text-zinc-500 shrink-0">Current goal</span>
+      <span class="font-semibold tabular text-right">${p.goalBdtPaisa > 0 ? `${goalLabel(p.goalPct)} <span class="block text-[10px] font-normal text-zinc-400">target ${bdt(p.goalBdtPaisa)} · ${p.goalReached ? 'reached' : goalProgressPct(p.goalProgressMicros)}</span>` : 'Not set'}</span>
     </div>
-    <label class="ffx-label" for="md-goal">New goal (৳)</label>
+    <label class="ffx-label" for="md-goal">New goal (% return on invested)</label>
     <div class="relative">
-      <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-500">৳</span>
-      <input id="md-goal" name="goal" class="ffx-input tabular !pl-9" type="text" inputmode="decimal" placeholder="e.g. 78300" value="${esc(d.goalText ?? '')}" autocomplete="off" autofocus />
+      <input id="md-goal" name="goal" class="ffx-input tabular !pr-9" type="text" inputmode="numeric" placeholder="e.g. 1000" value="${esc(d.goalText ?? '')}" autocomplete="off" autofocus />
+      <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-zinc-400 pointer-events-none">%</span>
     </div>
-    <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">Nothing happens automatically when the goal is reached — the admin decides what comes next.</p>
+    <p id="md-goal-preview" class="text-[11px] text-zinc-500 mt-2 ml-1 tabular">${invested > 0 ? `On ${bdt(invested)} invested` : 'Add investors before locking'}</p>
+    <p class="text-[10px] text-zinc-400 mt-1.5 ml-1">Whole number from 1 to 1,000,000. Nothing happens automatically when the goal is reached — the admin decides what comes next.</p>
     ${noteField(S, 'Optional note…')}
     ${submitBtn(S, 'Save new goal')}
   `));
@@ -1789,28 +2644,28 @@ function partnerModal(S) {
 function endModal(S) {
   const p = S.view.pool;
   return shell(form(S, `
-    ${head('End this pool?', 'Ending freezes the pool at today\'s numbers and shows the final summary. It cannot be undone.')}
+    ${head('End this fund?', 'Ending freezes the fund at today\'s numbers and shows the final summary. It cannot be undone.')}
     ${errorBox(S.modalError)}
     ${S.offline ? offlineNote() : ''}
     <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 grid grid-cols-2 gap-3 text-xs">
-      <div><p class="text-[10px] text-zinc-500">Final pool value</p><p class="font-semibold tabular mt-0.5">${usd(p.usdCents)}</p><p class="text-[10px] text-zinc-400 tabular">${bdt(p.bdtPaisa)}</p></div>
+      <div><p class="text-[10px] text-zinc-500">Final fund value</p><p class="font-semibold tabular mt-0.5">${usd(p.usdCents)}</p><p class="text-[10px] text-zinc-400 tabular">${bdt(p.bdtPaisa)}</p></div>
       <div><p class="text-[10px] text-zinc-500">Invested at Lock</p><p class="font-semibold tabular mt-0.5">${bdt(p.totalWeightPaisa)}</p></div>
       <div><p class="text-[10px] text-zinc-500">Holders' P/L</p><p class="font-semibold tabular mt-0.5 ${pnlTone(p.holdersPnlBdtPaisa)}">${bdt(p.holdersPnlBdtPaisa, { plus: true })}</p></div>
-      <div><p class="text-[10px] text-zinc-500">Goal</p><p class="font-semibold tabular mt-0.5">${p.goalBdtPaisa > 0 ? `${bdt(p.goalBdtPaisa)} · ${p.goalReached ? 'reached' : goalPct(p.goalProgressMicros)}` : '—'}</p></div>
+      <div><p class="text-[10px] text-zinc-500">Goal</p><p class="font-semibold tabular mt-0.5">${p.goalBdtPaisa > 0 ? `${goalLabel(p.goalPct)} → ${bdt(p.goalBdtPaisa)}` : '—'}</p><p class="text-[10px] text-zinc-400 tabular">${p.goalBdtPaisa > 0 ? (p.goalReached ? 'reached' : `${goalProgressPct(p.goalProgressMicros)} · ${bdt(Math.max(p.goalBdtPaisa - p.bdtPaisa, 0))} to go`) : ''}</p></div>
     </div>
     <div class="mt-3 rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-[11px] text-amber-900 leading-relaxed flex gap-2.5">
       ${icon('info', 'w-4 h-4 shrink-0 mt-0.5')}
       <span>After ending, every screen becomes read-only. When you're ready, <b>Reset</b> starts a new chapter and this one moves to the Archive with its full history and final summary.</span>
     </div>
     ${noteField(S, 'Optional note for the final summary…')}
-    ${submitBtn(S, 'End the pool', { danger: true })}
+    ${submitBtn(S, 'End the fund', { danger: true })}
   `));
 }
 
 function resetModal(S) {
   const p = S.view.pool;
   return shell(form(S, `
-    ${head('Reset & start a new chapter?', `Chapter ${esc(p.id ?? '')} (${esc(p.name)}) is archived with its final summary and every event. A brand-new pool starts in Setup with no investors.`)}
+    ${head('Reset & start a new chapter?', `Chapter ${esc(p.id ?? '')} (${esc(p.name)}) is archived with its final summary and every event. A brand-new fund starts in Setup with no investors.`)}
     ${errorBox(S.modalError)}
     ${S.offline ? offlineNote() : ''}
     <div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-3.5 text-[11px] text-zinc-600 leading-relaxed space-y-1.5">
@@ -1905,7 +2760,7 @@ function transferPreview(q, v) {
   const row = (l, r) => `<div class="flex items-start justify-between gap-3 py-1.5"><span class="text-zinc-400">${l}</span><span class="text-right text-zinc-100 font-medium tabular">${r}</span></div>`;
   return `<div class="rounded-2xl bg-white/[0.05] border border-white/10 p-4 mt-4">
     <p class="text-[10px] font-semibold tracking-wide text-zinc-500 uppercase mb-1">In plain words</p>
-    <p class="text-sm font-semibold leading-snug">${esc(sName)} sells <span class="text-white">${pct(q.percentMicros)}</span> of the pool to ${esc(bName)}.</p>
+    <p class="text-sm font-semibold leading-snug">${esc(sName)} sells <span class="text-white">${pct(q.percentMicros)}</span> of the fund to ${esc(bName)}.</p>
     <div class="mt-2.5 text-xs divide-y divide-white/5">
       ${row('Share moved (weight at Lock)', bdt(q.movedWeightPaisa))}
       ${row('Price paid by ' + esc(firstName(bName)), `${bdt(q.pricePaidPaisa)}${q.priceEdited ? ` <span class="text-zinc-500 font-normal">(today's price ${bdt(q.defaultPricePaidPaisa)})</span>` : ''}`)}
@@ -1916,11 +2771,11 @@ function transferPreview(q, v) {
     </div>
     ${q.sellerBecomesObserver ? `<div class="mt-3 rounded-xl bg-amber-500/10 border border-amber-500/25 p-3 text-[11px] text-amber-200 leading-relaxed flex gap-2.5">
       ${icon('alert-triangle', 'w-4 h-4 shrink-0 mt-0.5')}
-      <span><b>${esc(sName)} is selling their whole share and becomes an Observer (0%).</b> They stay in the pool with no share, can buy back later through a new transfer, and their exit is saved with the realized result above. From then on they no longer see the ledger or archive.</span>
+      <span><b>${esc(sName)} is selling their whole share and becomes an Observer (0%).</b> They stay in the fund with no share, can buy back later through a new transfer, and their exit is saved with the realized result above. From then on they no longer see the ledger or archive.</span>
     </div>` : ''}
     ${q.buyerBecomesInvestor ? `<div class="mt-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3 text-[11px] text-emerald-200 leading-relaxed flex gap-2.5">
       ${icon('sparkles', 'w-4 h-4 shrink-0 mt-0.5')}
-      <span><b>${esc(bName)} becomes an Investor</b> with ${pct(q.buyerPctAfterMicros)} of the pool.</span>
+      <span><b>${esc(bName)} becomes an Investor</b> with ${pct(q.buyerPctAfterMicros)} of the fund.</span>
     </div>` : ''}
   </div>`;
 }
@@ -1937,16 +2792,16 @@ function transferModal(S) {
   const sellerChips = v.holders.map((p) => friendChip(p, p.id === tr.sellerId, `data-action="tr-pick" data-role="seller" data-id="${esc(p.id)}"`, v.avatars)).join('')
     || '<span class="text-[11px] text-zinc-500">No one holds a share right now.</span>';
   const buyerChips = partners.filter((p) => p.id !== tr.sellerId).map((p) => friendChip(p, p.id === tr.buyerId, `data-action="tr-pick" data-role="buyer" data-id="${esc(p.id)}"`, v.avatars)).join('')
-    || '<span class="text-[11px] text-zinc-500">Nobody else in the pool yet.</span>';
+    || '<span class="text-[11px] text-zinc-500">Nobody else in the fund yet.</span>';
 
-  const modeChips = [['percent', '% of pool'], ['bdt', '৳ amount'], ['usd', '$ amount']].map(([k, label]) => chip(label, tr.mode === k && !tr.whole, `data-action="tr-mode" data-mode="${k}"`)).join('');
+  const modeChips = [['percent', '% of fund'], ['bdt', '৳ amount'], ['usd', '$ amount']].map(([k, label]) => chip(label, tr.mode === k && !tr.whole, `data-action="tr-mode" data-mode="${k}"`)).join('');
 
   // Big display
   let displayMain;
   let displaySub = '';
   if (tr.whole && seller) {
     displayMain = `<span class="text-[34px] font-semibold tracking-tight leading-none">Whole share</span>`;
-    displaySub = `${esc(firstName(seller.name))}'s entire share · ${pct(seller.pctMicros)} of the pool · ${bdt(seller.valueBdtPaisa)} today`;
+    displaySub = `${esc(firstName(seller.name))}'s entire share · ${pct(seller.pctMicros)} of the fund · ${bdt(seller.valueBdtPaisa)} today`;
   } else {
     const sym = tr.mode === 'percent' ? '' : MODE_SYMBOL[tr.mode];
     const suffix = tr.mode === 'percent' ? '%' : '';
@@ -2081,7 +2936,7 @@ function archiveModal(S) {
   } else if (!Array.isArray(archives.list) || archives.list.length === 0) {
     body = `<div class="rounded-2xl bg-zinc-50 border border-zinc-100 p-8 text-center">
       <p class="text-sm font-semibold">No archived chapters yet</p>
-      <p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">When the admin ends a pool and resets, the finished chapter is kept here — every event and the final summary.</p>
+      <p class="text-xs text-zinc-500 mt-1.5 leading-relaxed">When the admin ends a fund and resets, the finished chapter is kept here — every event and the final summary.</p>
     </div>`;
   } else {
     body = `<div class="space-y-3">${archives.list.map((a) => {
@@ -2148,7 +3003,9 @@ const SCREENS = ['screen-splash', 'screen-auth', 'screen-claim', 'screen-setup',
 const S = {
   view: null,
   authOptions: null,
+  preview: null,
   authMode: 'login',
+  authRenderedMode: null,
   authError: '',
   authNotice: '',
   authBusy: false,
@@ -2177,6 +3034,25 @@ const S = {
   transfer: null,
   charts: { value: null, equity: null },
 };
+
+// What the user has typed on the auth screen. Kept in memory so a validation
+// error or busy re-render never wipes the form, and switching tabs keeps it.
+const authDraft = {
+  login: { username: '', password: '' },
+  signup: { partnerId: '', username: '', password: '', sotp: '' },
+};
+function resetAuthDraft() {
+  authDraft.login = { username: '', password: '' };
+  authDraft.signup = { partnerId: '', username: '', password: '', sotp: '' };
+}
+function rememberAuthField(id, value) {
+  if (id === 'li-user') authDraft.login.username = value;
+  else if (id === 'li-pass') authDraft.login.password = value;
+  else if (id === 'su-who') authDraft.signup.partnerId = value;
+  else if (id === 'su-user') authDraft.signup.username = value;
+  else if (id === 'su-pass') authDraft.signup.password = value;
+  else if (id === 'su-sotp') authDraft.signup.sotp = value;
+}
 
 function readCurrency() {
   try {
@@ -2292,7 +3168,7 @@ async function callApi(method, path, body) {
       }
       if (e.code === 'CONFLICT') {
         await reloadState();
-        return { ok: false, code: 'CONFLICT', message: 'The pool was changed somewhere else — the latest numbers are loaded now. Check and try again.' };
+        return { ok: false, code: 'CONFLICT', message: 'The fund was changed somewhere else — the latest numbers are loaded now. Check and try again.' };
       }
       return { ok: false, code: e.code, message: e.message, details: e.details };
     }
@@ -2326,8 +3202,10 @@ function handleUnauthorized() {
   S.archives = null;
   S.accounts = null;
   S.authMode = 'login';
+  S.authRenderedMode = null;
   S.authError = '';
   S.authNotice = 'Your session ended — please log in again.';
+  resetAuthDraft();
   destroyCharts();
   bootAuth();
 }
@@ -2366,15 +3244,54 @@ async function bootAuth() {
   S.view = null;
   S.bootOffline = false;
   try {
-    S.authOptions = await api('GET', '/api/auth/options');
+    const [opts, pv] = await Promise.all([
+      api('GET', '/api/auth/options'),
+      api('GET', '/api/preview').catch(() => null),
+    ]);
+    S.authOptions = opts;
+    S.preview = pv;
     S.offline = false;
   } catch (e) {
     S.authOptions = null;
+    S.preview = null;
     S.bootOffline = !!(e instanceof ApiError && e.network);
     S.authError = '';
   }
   renderAuth();
   hideSplash();
+}
+
+// Repaint the login preview card + stat boxes in place — only when their data actually
+// changed, so the sparkline's draw-in animation isn't restarted by unrelated auth re-renders.
+let authPreviewPainted = '';
+let authStatsPainted = '';
+function paintAuthPreview() {
+  const card = $('#screen-auth .auth-preview-card');
+  if (card) {
+    const html = authPreviewCardInner(S.preview);
+    if (authPreviewPainted !== html) {
+      authPreviewPainted = html;
+      card.innerHTML = html;
+    }
+  }
+  const stats = $('#screen-auth .auth-stats');
+  if (stats) {
+    const html = authStatsInner(S.preview);
+    if (authStatsPainted !== html) {
+      authStatsPainted = html;
+      stats.innerHTML = html;
+      icons(stats);
+    }
+  }
+}
+
+// Pick up the latest numbers (e.g. a valuation was just recorded) without re-rendering the form.
+async function refreshPreview() {
+  if (S.view) return;
+  try {
+    S.preview = await api('GET', '/api/preview');
+  } catch { /* keep whatever the card already shows */ }
+  paintAuthPreview();
 }
 
 async function retryBoot() {
@@ -2392,6 +3309,13 @@ async function retryBoot() {
 function renderAuth() {
   if (S.view) { render(); return; }
   showScreen('screen-auth');
+  // Animate only when the tab actually changed (login <-> signup); re-renders for
+  // busy/error/notice states in the same tab stay still.
+  const prevMode = S.authRenderedMode;
+  const transition = prevMode && prevMode !== S.authMode
+    ? (S.authMode === 'signup' ? 'from-login' : 'from-signup')
+    : '';
+  S.authRenderedMode = S.authMode;
   setHtml($('#screen-auth'), authScreen({
     mode: S.authMode,
     options: S.authOptions,
@@ -2399,7 +3323,20 @@ function renderAuth() {
     busy: S.authBusy,
     offline: S.bootOffline,
     notice: S.authNotice,
+    transition,
+    draft: authDraft,
+    preview: S.preview,
   }));
+  // The preview card was just rendered fresh (its draw-in animation starts now);
+  // remember the exact markup so paintAuthPreview() only touches it when data changes.
+  authPreviewPainted = authPreviewCardInner(S.preview);
+  authStatsPainted = authStatsInner(S.preview);
+  // Drop the one-shot transition class once the slide has played so the tab pill
+  // falls back to its resting CSS (same position — no visual jump).
+  if (transition) {
+    const shell = $('#screen-auth .auth-shell');
+    if (shell) setTimeout(() => shell.classList.remove('auth-from-login', 'auth-from-signup'), 560);
+  }
 }
 
 async function finishAuthentication(token) {
@@ -2415,6 +3352,8 @@ async function finishAuthentication(token) {
   S.view = state;
   S.authError = '';
   S.authNotice = '';
+  S.authRenderedMode = null;
+  resetAuthDraft();
   afterViewChange(true);
 }
 
@@ -2445,7 +3384,8 @@ async function submitSignup(form) {
   const username = String(fd.get('username') ?? '').trim();
   const password = String(fd.get('password') ?? '');
   const sotp = String(fd.get('sotp') ?? '').trim();
-  if (!partnerId) { S.authError = 'Choose your name from the list'; renderAuth(); return; }
+  // partnerId is optional: with no slot chosen the account is created unlinked and
+  // the user links their name from the next screen once the admin adds it.
   if (!username) { S.authError = 'Choose an ID'; renderAuth(); return; }
   if (password.length < 8) { S.authError = 'Password must be at least 8 characters'; renderAuth(); return; }
   if (!sotp) { S.authError = 'Enter the invite code (SOTP) from the admin'; renderAuth(); return; }
@@ -2533,8 +3473,10 @@ async function doLogout() {
   S.authBusy = false;
   S.claimBusy = false;
   S.authMode = 'login';
+  S.authRenderedMode = null;
   S.authError = '';
   S.authNotice = 'Locked out. Log in again anytime.';
+  resetAuthDraft();
   await bootAuth();
 }
 
@@ -2553,7 +3495,7 @@ function tabsFor(role) {
   const t = [{ id: 'dashboard', label: 'Dashboard', short: 'Home', icon: 'layout-dashboard' }];
   if (role === 'admin' || role === 'investor') t.push({ id: 'ledger', label: 'Share ledger', short: 'Ledger', icon: 'book-open' });
   t.push({ id: 'analytics', label: 'Analytics', short: 'Charts', icon: 'chart-line' });
-  if (role === 'admin') t.push({ id: 'admin', label: 'Pool admin', short: 'Admin', icon: 'shield-check' });
+  if (role === 'admin') t.push({ id: 'admin', label: 'Fund admin', short: 'Admin', icon: 'shield-check' });
   return t;
 }
 
@@ -2637,7 +3579,7 @@ function draftFromView(v) {
     nameText: p.name ?? '',
     rateText: p.rateMicros > 0 ? plainRate(p.rateMicros) : '',
     startText: p.startUsdCents > 0 ? trim(plainUsd(p.startUsdCents)) : '',
-    goalText: p.goalBdtPaisa > 0 ? trim(plainTaka(p.goalBdtPaisa)) : '',
+    goalText: p.goalPct > 0 ? String(p.goalPct) : '',
   };
 }
 
@@ -2855,6 +3797,30 @@ function afterModalRender() {
     }
   }
 
+  if (S.modal === 'goal') {
+    const input = $('#md-goal', root);
+    const preview = $('#md-goal-preview', root);
+    const p = S.view.pool;
+    const invested = p.totalInvestedPaisa ?? p.totalWeightPaisa ?? 0;
+    if (input && preview) {
+      const update = () => {
+        const raw = input.value.trim();
+        if (!raw) { preview.textContent = invested > 0 ? `On ${bdt(invested)} invested` : 'Add investors before locking'; return; }
+        try {
+          const gp = parseGoalPct(raw);
+          const t = goalTargets(invested, gp);
+          preview.textContent = t.targetPaisa > 0
+            ? `${goalLabel(gp)} on ${bdt(invested)} → ${bdt(t.profitPaisa)} profit · ${bdt(t.targetPaisa)} target value`
+            : `${goalLabel(gp)} goal`;
+        } catch (err) {
+          preview.textContent = err.message || 'Enter a valid goal %';
+        }
+      };
+      input.addEventListener('input', update);
+      update();
+    }
+  }
+
   if (S.modal === 'photo') {
     const file = $('#md-photo-file', root);
     if (file) file.addEventListener('change', () => onPhotoPicked(file));
@@ -2906,7 +3872,7 @@ async function submitModal(form) {
   const expectedVersion = v.version;
 
   if (modal === 'lock') {
-    await modalCall('POST', '/api/setup/lock', { note, expectedVersion }, (res) => applyView(res.view), 'Pool locked — it is now active');
+    await modalCall('POST', '/api/setup/lock', { note, expectedVersion }, (res) => applyView(res.view), 'Fund locked — it is now active');
     return;
   }
 
@@ -2943,17 +3909,17 @@ async function submitModal(form) {
     try {
       if (d.mode === 'bdt') {
         const bdtPaisa = takaToPaisa(raw);
-        if (bdtPaisa <= 0) { modalFail('Enter the pool value (greater than ৳0)'); return; }
+        if (bdtPaisa <= 0) { modalFail('Enter the fund value (greater than ৳0)'); return; }
         body = { bdtPaisa, note, expectedVersion };
       } else {
         const usdCents = usdToCents(raw);
-        if (usdCents <= 0) { modalFail('Enter the pool value (greater than $0)'); return; }
+        if (usdCents <= 0) { modalFail('Enter the fund value (greater than $0)'); return; }
         body = { usdCents, note, expectedVersion };
       }
     } catch (e) { modalFail(e.message || 'Enter a valid value'); return; }
     d.valueText = raw;
     d.note = note ?? '';
-    await modalCall('POST', '/api/pool/valuation', body, (res) => applyView(res.view), 'New pool value saved');
+    await modalCall('POST', '/api/pool/valuation', body, (res) => applyView(res.view), 'New fund value saved');
     return;
   }
 
@@ -2972,14 +3938,13 @@ async function submitModal(form) {
 
   if (modal === 'goal') {
     const raw = String(fd.get('goal') ?? '').trim();
-    let goalBdtPaisa;
+    let goalPct;
     try {
-      goalBdtPaisa = takaToPaisa(raw);
-      if (goalBdtPaisa <= 0) { modalFail('Enter a goal greater than ৳0'); return; }
-    } catch (e) { modalFail(e.message || 'Enter a valid goal in ৳'); return; }
+      goalPct = parseGoalPct(raw);
+    } catch (e) { modalFail(e.message || 'Enter a valid goal %'); return; }
     S.modalDraft.goalText = raw;
     S.modalDraft.note = note ?? '';
-    await modalCall('POST', '/api/pool/goal', { goalBdtPaisa, note, expectedVersion }, (res) => applyView(res.view), 'New goal saved');
+    await modalCall('POST', '/api/pool/goal', { goalPct, note, expectedVersion }, (res) => applyView(res.view), 'New goal saved');
     return;
   }
 
@@ -2997,7 +3962,7 @@ async function submitModal(form) {
   }
 
   if (modal === 'end') {
-    await modalCall('POST', '/api/pool/end', { note, expectedVersion }, (res) => applyView(res.view), 'Pool ended — every number is final and read-only');
+    await modalCall('POST', '/api/pool/end', { note, expectedVersion }, (res) => applyView(res.view), 'Fund ended — every number is final and read-only');
     return;
   }
 
@@ -3062,7 +4027,7 @@ function setupPatchFromDraft() {
   const d = S.setupDraft;
   const patch = {};
   const name = String(d.nameText || '').trim();
-  patch.name = name || 'FFX Pool';
+  patch.name = name || 'FFX Fund';
   if (String(d.rateText || '').trim() !== '') {
     const r = rateToMicros(d.rateText);
     if (r <= 0) throw new Error('The rate must be greater than 0');
@@ -3072,9 +4037,7 @@ function setupPatchFromDraft() {
     patch.startUsdCents = usdToCents(d.startText);
   }
   if (String(d.goalText || '').trim() !== '') {
-    const g = takaToPaisa(d.goalText);
-    if (g <= 0) throw new Error('The goal must be greater than ৳0');
-    patch.goalBdtPaisa = g;
+    patch.goalPct = parseGoalPct(d.goalText);
   }
   return patch;
 }
@@ -3130,9 +4093,13 @@ async function handleAction(action, el, e) {
       return;
     }
     case 'auth-mode': {
-      S.authMode = el.dataset.mode === 'signup' ? 'signup' : 'login';
+      const next = el.dataset.mode === 'signup' ? 'signup' : 'login';
+      if (next === S.authMode) return;
+      S.authMode = next;
       S.authError = '';
+      S.authNotice = '';
       renderAuth();
+      refreshPreview();
       return;
     }
     case 'auth-refresh': refreshAuthOptions(); return;
@@ -3140,7 +4107,7 @@ async function handleAction(action, el, e) {
     case 'refresh': if (S.view) reloadState(); else retryBoot(); return;
     case 'forgot': {
       S.authError = '';
-      S.authNotice = 'Forgot your password? Ask the admin — they can set a new one for you from Pool admin → Accounts & access.';
+      S.authNotice = 'Forgot your password?\nAsk the admin to reset your account password.';
       renderAuth();
       return;
     }
@@ -3313,6 +4280,7 @@ function onDocumentSubmit(e) {
 function onDocumentInput(e) {
   const t = e.target;
   if (!t || !t.id) return;
+  if (!S.view) rememberAuthField(t.id, t.value);
   if (S.modal !== 'transfer' || !S.transfer) return;
   if (t.id === 'tr-price') S.transfer.priceInput = t.value;
   else if (t.id === 'tr-note') S.transfer.note = t.value;
@@ -3321,6 +4289,7 @@ function onDocumentInput(e) {
 function onDocumentChange(e) {
   const t = e.target;
   if (!t) return;
+  if (!S.view) rememberAuthField(t.id, t.value);
   if (t.matches && t.matches('[data-setup-field]')) {
     if (S.view && S.view.isAdmin && S.view.pool.status === 'setup') saveSetupFields();
     return;
@@ -3673,7 +4642,7 @@ async function submitTransfer() {
       } else if (err.code === 'CONFLICT') {
         tr.quote = null;
         tr.quoteError = '';
-        tr.error = 'The pool was changed somewhere else — I loaded the latest numbers. Check the preview, then slide again.';
+        tr.error = 'The fund was changed somewhere else — I loaded the latest numbers. Check the preview, then slide again.';
         try {
           const fresh = await api('GET', '/api/state');
           S.offline = false;
@@ -3821,7 +4790,7 @@ async function downloadCsv() {
     const res = await api('GET', '/api/pool/history.csv', { raw: true });
     let text = await res.text();
     if (!text.startsWith('\uFEFF')) text = '\uFEFF' + text;
-    const id = (S.view && S.view.pool.id) || 'pool';
+    const id = (S.view && S.view.pool.id) || 'fund';
     downloadBlob(`ffx-history-${id}.csv`, new Blob([text], { type: 'text/csv;charset=utf-8' }));
     toast('History CSV downloaded', 'ok');
   } catch (e) {
@@ -3863,7 +4832,7 @@ function drawCharts() {
     Chart.defaults.color = '#71717a';
   } catch { /* ignore */ }
 
-  // ---- pool value over time ----
+  // ---- fund value over time ----
   const canvasValue = document.getElementById('valueChart');
   if (canvasValue) {
     const all = v.history ?? [];
@@ -3889,7 +4858,7 @@ function drawCharts() {
       const datasets = [];
       if (v.pool.goalBdtPaisa > 0) {
         datasets.push({
-          label: 'Goal',
+          label: 'Goal target',
           data: pts.map(() => v.pool.goalBdtPaisa / 100),
           borderColor: '#a1a1aa',
           borderDash: [6, 6],
@@ -3928,7 +4897,7 @@ function drawCharts() {
         }
       }
       datasets.push({
-        label: 'Pool value',
+        label: 'Fund value',
         data: pts.map((p) => p.bdtPaisa / 100),
         borderColor: '#09090b',
         backgroundColor: 'rgba(9, 9, 11, 0.06)',
